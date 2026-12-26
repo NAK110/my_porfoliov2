@@ -142,8 +142,12 @@
   animation: marquee 50s linear infinite;
 }
 
+.marquee:has(input:checked) .marquee-track {
+  animation-play-state: paused;
+}
+
 @media (hover: hover) {
-  .marquee-track:hover {
+  .marquee:hover .marquee-track {
     animation-play-state: paused;
   }
 }

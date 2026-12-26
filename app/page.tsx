@@ -19,6 +19,11 @@ import {
 
 const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
 
+// * Grows a link's touch area to 44px on touch screens. The negative margin keeps the layout unchanged.
+const tap = 'pointer-coarse:-my-3 pointer-coarse:py-3';
+const rowTap = 'pointer-coarse:-my-2.5 pointer-coarse:py-2.5';
+const inlineTap = cn(tap, 'pointer-coarse:-mx-2.5 pointer-coarse:px-2.5');
+
 function Section({
   id,
   title,
@@ -42,13 +47,16 @@ function Section({
       className="rise flex scroll-mt-12 flex-col gap-4"
       style={rise(order)}
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <h2 className="font-medium">
           {href ? (
             <a
               href={href}
               target="_blank"
-              className="flex items-center gap-2 underline-offset-4 hover:underline"
+              className={cn(
+                'flex items-center gap-2 underline-offset-4 hover:underline',
+                rowTap
+              )}
             >
               {logo && (
                 <Image
@@ -92,12 +100,15 @@ function Row({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <div className="flex flex-col gap-x-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between">
         <h3>
           <a
             href={href}
             target="_blank"
-            className="flex items-center gap-2 underline-offset-4 hover:underline"
+            className={cn(
+              'flex items-center gap-2 underline-offset-4 hover:underline',
+              rowTap
+            )}
           >
             {logo && (
               // * White tile keeps a dark logo readable on the dark theme.
@@ -124,7 +135,7 @@ export default function Home() {
   return (
     <>
       <ThemeToggle />
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-14 px-6 py-24">
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-14 px-6 py-16 sm:py-24">
         <header className="rise flex flex-col gap-5">
           <Image
             src="/portrait.jpg"
@@ -143,7 +154,10 @@ export default function Home() {
             </p>
           </div>
           <p className="text-lg leading-8 text-pretty">{site.intro}</p>
-          <nav aria-label="Contact" className="flex flex-wrap gap-2">
+          <nav
+            aria-label="Contact"
+            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-sm:[&>:last-child:nth-child(odd)]:col-span-2"
+          >
             {socials.map(link => (
               <a
                 key={link.label}
@@ -151,7 +165,8 @@ export default function Home() {
                 // * A mailto link opens the mail app and would leave a blank tab behind.
                 target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                 className={cn(
-                  buttonVariants({ variant: 'outline', size: 'sm' })
+                  buttonVariants({ variant: 'outline', size: 'sm' }),
+                  'pointer-coarse:h-11'
                 )}
               >
                 <SocialIcon label={link.label} />
@@ -184,7 +199,10 @@ export default function Home() {
                         key={link.label}
                         href={link.href}
                         target="_blank"
-                        className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                        className={cn(
+                          'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                          inlineTap
+                        )}
                       >
                         {link.label}
                       </a>
@@ -229,14 +247,17 @@ export default function Home() {
             <div key={project.name} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <h3>{project.name}</h3>
-                <div className="flex gap-3 text-sm">
+                <div className="flex gap-3 text-sm pointer-coarse:gap-5">
                   {project.links.map(link => (
                     <a
                       key={link.label}
                       href={link.href}
                       target="_blank"
                       aria-label={`${project.name}: ${link.label}`}
-                      className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                      className={cn(
+                        'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                        inlineTap
+                      )}
                     >
                       {link.label}
                     </a>

@@ -17,7 +17,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="absolute top-3 right-3"
+      className="absolute top-3 right-3 pointer-coarse:size-11"
       aria-label="Toggle theme"
       onClick={toggle}
     >

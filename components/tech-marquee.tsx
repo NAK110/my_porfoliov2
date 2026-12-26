@@ -84,11 +84,19 @@ function Row({ copy }: { copy?: boolean }) {
 
 export function TechMarquee() {
   return (
-    <div className="overflow-hidden mask-x-from-90% text-sm text-muted-foreground motion-reduce:mask-none">
-      <div className="marquee-track flex w-max motion-reduce:w-full">
-        <Row />
-        <Row copy />
+    <div className="marquee relative text-sm text-muted-foreground">
+      <div className="overflow-hidden mask-x-from-90% motion-reduce:mask-none">
+        <div className="marquee-track flex w-max motion-reduce:w-full">
+          <Row />
+          <Row copy />
+        </div>
       </div>
+      {/* * A checkbox over the strip pauses it by tap or keyboard without client JavaScript. */}
+      <input
+        type="checkbox"
+        aria-label="Pause skills scrolling"
+        className="absolute -inset-y-3 inset-x-0 cursor-pointer appearance-none rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:hidden"
+      />
     </div>
   );
 }
