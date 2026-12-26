@@ -6,7 +6,7 @@ export const site = {
   company: 'Delightech',
   companyUrl: 'https://delightech.com.kh',
   location: 'Phnom Penh, Cambodia',
-  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
+  email: 'vathanak110@gmail.com',
   description:
     'Kosal Vathanak is a full-stack developer in Phnom Penh who builds APIs, dashboards, websites and payment flows, and keeps them running.',
   intro:
@@ -15,7 +15,7 @@ export const site = {
 
 export const socials = [
   { label: 'Résumé', href: '/resume.pdf' },
-  ...(site.email ? [{ label: 'Email', href: `mailto:${site.email}` }] : []),
+  { label: 'Email', href: `mailto:${site.email}` },
   { label: 'GitHub', href: 'https://github.com/NAK110' },
   {
     label: 'LinkedIn',

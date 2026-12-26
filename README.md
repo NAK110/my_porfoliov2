@@ -30,23 +30,17 @@ pnpm dev
 
 The site runs at `http://localhost:3000`.
 
-To show the Email button, add this to `.env.local`:
-
-```bash
-NEXT_PUBLIC_CONTACT_EMAIL=you@example.com
-```
-
 ## Scripts
 
-| Command          | What it does                     |
-| ---------------- | -------------------------------- |
-| `pnpm dev`       | Starts the development server    |
-| `pnpm build`     | Builds for production            |
-| `pnpm start`     | Serves the production build      |
-| `pnpm lint`      | Runs Oxlint                      |
-| `pnpm lint:fix`  | Fixes what Oxlint can            |
+| Command          | What it does                      |
+| ---------------- | --------------------------------- |
+| `pnpm dev`       | Starts the development server     |
+| `pnpm build`     | Builds for production             |
+| `pnpm start`     | Serves the production build       |
+| `pnpm lint`      | Runs Oxlint                       |
+| `pnpm lint:fix`  | Fixes what Oxlint can             |
 | `pnpm typecheck` | Generates route types, runs `tsc` |
-| `pnpm format`    | Formats files with Prettier      |
+| `pnpm format`    | Formats files with Prettier       |
 
 Run `pnpm lint` and `pnpm typecheck` before committing.
 
