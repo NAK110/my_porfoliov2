@@ -224,22 +224,6 @@ export default function Home() {
                   </div>
                   <p className="text-muted-foreground">{item.summary}</p>
                 </div>
-                {item.shots && (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {item.shots.map(shot => (
-                      <a key={shot.src} href={shot.href} target="_blank">
-                        <Image
-                          src={shot.src}
-                          alt={shot.alt}
-                          width={1280}
-                          height={800}
-                          sizes="(min-width: 640px) 20rem, 100vw"
-                          className="rounded-md border"
-                        />
-                      </a>
-                    ))}
-                  </div>
-                )}
                 <ul className="flex list-disc flex-col gap-1 pl-4">
                   {item.points.map(point => (
                     <li key={point.label}>

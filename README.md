@@ -50,7 +50,7 @@ Run `pnpm lint` and `pnpm typecheck` before committing.
 app/          page, layout, global styles, social image, sitemap, robots
 components/   theme toggle, technology strip, social icons, ui/ primitives
 lib/          page content and utilities
-public/       portrait, résumé, favicons, website screenshots
+public/       portrait, résumé, favicons
 docs/agents/  instructions for coding agents
 GLOSSARY.md   terms used for the content
 ```

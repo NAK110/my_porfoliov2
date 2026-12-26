@@ -96,18 +96,6 @@ export const companyWork = [
       { label: 'Delightech', href: 'https://delightech.com.kh' },
       { label: 'LuyLeun', href: 'https://luyleun.com' },
     ],
-    shots: [
-      {
-        src: '/sites/delightech.jpg',
-        alt: 'Home page of the Delightech website',
-        href: 'https://delightech.com.kh',
-      },
-      {
-        src: '/sites/luyleun.jpg',
-        alt: 'Home page of the LuyLeun website',
-        href: 'https://luyleun.com',
-      },
-    ],
     summary:
       'The public websites for Delightech and LuyLeun, in Khmer and English, and the tool staff use to update them. I built both.',
     points: [
