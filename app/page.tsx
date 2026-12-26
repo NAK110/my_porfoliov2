@@ -1,0 +1,291 @@
+import { cn } from 'cn';
+import Image from 'next/image';
+import { SocialIcon } from '@/components/social-icon';
+import { TechMarquee } from '@/components/tech-marquee';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import {
+  achievements,
+  companyWork,
+  education,
+  otherRoles,
+  personalProjects,
+  site,
+  skills,
+  socials,
+} from '@/lib/content';
+
+const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
+
+function Section({
+  id,
+  title,
+  href,
+  logo,
+  aside,
+  order,
+  children,
+}: {
+  id: string;
+  title: string;
+  href?: string;
+  logo?: string;
+  aside?: string;
+  order: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      className="rise flex scroll-mt-12 flex-col gap-4"
+      style={rise(order)}
+    >
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="font-medium">
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              className="flex items-center gap-2 underline-offset-4 hover:underline"
+            >
+              {logo && (
+                <Image
+                  src={logo}
+                  alt=""
+                  width={20}
+                  height={20}
+                  className="rounded-sm"
+                />
+              )}
+              {title}
+            </a>
+          ) : (
+            title
+          )}
+        </h2>
+        {aside && (
+          <span className="text-sm text-muted-foreground">{aside}</span>
+        )}
+      </div>
+      <Separator />
+      {children}
+    </section>
+  );
+}
+
+function Row({
+  title,
+  href,
+  logo,
+  detail,
+  period,
+  children,
+}: {
+  title: string;
+  href: string;
+  logo?: string;
+  detail: string;
+  period: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3>
+          <a
+            href={href}
+            target="_blank"
+            className="flex items-center gap-2 underline-offset-4 hover:underline"
+          >
+            {logo && (
+              // * White tile keeps a dark logo readable on the dark theme.
+              <Image
+                src={logo}
+                alt=""
+                width={20}
+                height={20}
+                className="rounded-sm bg-white"
+              />
+            )}
+            {title}
+          </a>
+        </h3>
+        <span className="text-sm text-muted-foreground">{period}</span>
+      </div>
+      <p className="text-sm text-muted-foreground">{detail}</p>
+      {children}
+    </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <>
+      <ThemeToggle />
+      <main className="mx-auto flex w-full max-w-2xl flex-col gap-14 px-6 py-24">
+        <header className="rise flex flex-col gap-5">
+          <Image
+            src="/portrait.jpg"
+            alt={site.name}
+            width={72}
+            height={72}
+            preload
+            className="size-18 rounded-full object-cover"
+          />
+          <div className="flex flex-col gap-1">
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {site.name}
+            </h1>
+            <p className="text-muted-foreground">
+              {site.role}, {site.location}
+            </p>
+          </div>
+          <p className="text-lg leading-8 text-pretty">{site.intro}</p>
+          <nav aria-label="Contact" className="flex flex-wrap gap-2">
+            {socials.map(link => (
+              <a
+                key={link.label}
+                href={link.href}
+                // * A mailto link opens the mail app and would leave a blank tab behind.
+                target={link.href.startsWith('mailto:') ? undefined : '_blank'}
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'sm' })
+                )}
+              >
+                <SocialIcon label={link.label} />
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        </header>
+
+        <div className="rise" style={rise(1)}>
+          <TechMarquee />
+        </div>
+
+        <Section
+          id="delightech"
+          title={site.company}
+          href={site.companyUrl}
+          logo="/delightech.png"
+          aside={`${site.jobTitle}, Sep 2025 to present`}
+          order={1}
+        >
+          <div className="flex flex-col gap-8">
+            {companyWork.map(item => (
+              <div key={item.id} className="flex flex-col gap-3 text-sm">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <h3 className="text-base">{item.name}</h3>
+                    {item.links?.map(link => (
+                      <a
+                        key={link.label}
+                        href={link.href}
+                        target="_blank"
+                        className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
+                  <p className="text-muted-foreground">{item.summary}</p>
+                </div>
+                <ul className="flex list-disc flex-col gap-1 pl-4">
+                  {item.points.map(point => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+                <div className="flex flex-wrap gap-1.5">
+                  {item.stack.map(tech => (
+                    <Badge key={tech} variant="secondary">
+                      {tech}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section id="roles" title="Other roles" order={2}>
+          {otherRoles.map(item => (
+            <Row
+              key={item.organization}
+              title={item.organization}
+              href={item.href}
+              logo={item.logo}
+              detail={item.role}
+              period={item.period}
+            >
+              <p className="text-sm">{item.summary}</p>
+            </Row>
+          ))}
+        </Section>
+
+        <Section id="projects" title="Personal projects" order={3}>
+          {personalProjects.map(project => (
+            <div key={project.name} className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3>{project.name}</h3>
+                <div className="flex gap-3 text-sm">
+                  {project.links.map(link => (
+                    <a
+                      key={link.label}
+                      href={link.href}
+                      target="_blank"
+                      aria-label={`${project.name}: ${link.label}`}
+                      className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">{project.summary}</p>
+            </div>
+          ))}
+        </Section>
+
+        <Section id="skills" title="Skills" order={4}>
+          <dl className="flex flex-col gap-3 text-sm">
+            {skills.map(skill => (
+              <div
+                key={skill.group}
+                className="grid gap-1 sm:grid-cols-[10rem_1fr]"
+              >
+                <dt className="text-muted-foreground">{skill.group}</dt>
+                <dd>{skill.items.join(', ')}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+
+        <Section id="education" title="Education" order={5}>
+          {education.map(item => (
+            <Row
+              key={item.title}
+              title={item.title}
+              href={item.href}
+              detail={item.institution}
+              period={item.period}
+            />
+          ))}
+        </Section>
+
+        <Section id="achievements" title="Achievements" order={6}>
+          {achievements.map(item => (
+            <Row
+              key={item.title}
+              title={item.title}
+              href={item.href}
+              detail={item.organization}
+              period={item.date}
+            />
+          ))}
+        </Section>
+      </main>
+    </>
+  );
+}
