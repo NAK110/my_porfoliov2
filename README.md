@@ -2,7 +2,7 @@
 
 I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the source of my portfolio, a single page covering my work, projects, skills and education.
 
-**[kosalvathanak.vercel.app](https://kosalvathanak.vercel.app)** · [Résumé](public/resume.pdf) · [LinkedIn](https://www.linkedin.com/in/kosal-vathanak-446230283/) · [Telegram](https://t.me/vathanakkosal)
+**[vathanakkosal.site](https://www.vathanakkosal.site)** · [Résumé](public/resume.pdf) · [LinkedIn](https://www.linkedin.com/in/kosal-vathanak-446230283/) · [Telegram](https://t.me/vathanakkosal)
 
 ## Stack
 

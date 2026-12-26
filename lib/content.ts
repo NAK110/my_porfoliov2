@@ -1,5 +1,5 @@
 export const site = {
-  url: 'https://kosalvathanak.vercel.app',
+  url: 'https://www.vathanakkosal.site',
   name: 'Kosal Vathanak',
   role: 'Full-Stack Developer',
   jobTitle: 'Full-Stack Developer',
