@@ -2,7 +2,7 @@ export const site = {
   url: 'https://kosalvathanak.vercel.app',
   name: 'Kosal Vathanak',
   role: 'Full-Stack Developer',
-  jobTitle: 'Software Developer',
+  jobTitle: 'Full-Stack Developer',
   company: 'Delightech',
   companyUrl: 'https://delightech.com.kh',
   location: 'Phnom Penh, Cambodia',
@@ -10,7 +10,7 @@ export const site = {
   description:
     'Kosal Vathanak is a full-stack developer in Phnom Penh who builds APIs, dashboards, websites and payment flows, and keeps them running.',
   intro:
-    'Full-stack developer working mostly in TypeScript. I build web systems end to end, from lending platforms and payment flows to company websites and internal tools, and I set up the deployment and monitoring that keep them running.',
+    "I'm a full-stack developer who works mostly in TypeScript. I take products from database to screen and keep the servers they run on healthy. My work covers lending systems, company websites, mobile backends, smart parcel lockers and games.",
 };
 
 export const socials = [
@@ -27,21 +27,62 @@ export const socials = [
 // ! Public page about employer work: describe what a product does, never its business rules or infrastructure.
 export const companyWork = [
   {
+    id: 'lead',
+    name: 'Technical leadership',
+    summary:
+      'I lead a team of four developers, including me, that covers different parts of the product, from the mobile app to the chat system.',
+    points: [
+      {
+        label: 'Team',
+        text: 'Plan the work as Scrum Master, review code and build alongside the team.',
+      },
+      {
+        label: 'Architecture',
+        text: "Design how the company's systems fit together and manage its servers.",
+      },
+      {
+        label: 'Operations',
+        text: 'Take bug reports and improvement requests from the operations team and see them through.',
+      },
+      {
+        label: 'Data',
+        text: 'Work with the data team to connect our systems to their dashboards.',
+      },
+    ],
+    stack: [],
+  },
+  {
     id: 'los',
     name: 'Loan origination system',
     summary:
-      'Takes a consumer loan from application through assessment, offer, disbursement and repayment.',
+      "The system a lender uses to handle a loan, from the borrower's application to the last repayment. I wrote most of the server side and led the screens that staff work in.",
     points: [
-      'Built REST APIs for borrowers, the public calculator and internal staff.',
-      'Built the staff dashboard for review, approval, disbursement and collection.',
-      'Added daily payment summaries and account exports to Excel and PDF.',
-      'Enforced role-based access on every API route.',
+      {
+        label: 'Money in and out',
+        text: 'Connected ABA and Wing, so loans are paid out and repaid through the system.',
+      },
+      {
+        label: 'Identity checks',
+        text: 'Added online ID verification (eKYC, through CamDX) to confirm borrowers are who they say they are.',
+      },
+      {
+        label: 'Reliable payouts',
+        text: 'Redesigned Wing payouts to record each loan before the money is sent, so a failure does not lead to a second payment.',
+      },
+      {
+        label: 'Speed',
+        text: 'Fixed slow application lists, and cut the database work behind loan drafts by more than half.',
+      },
+      {
+        label: 'Safety',
+        text: 'Limited each staff member to the actions their role allows, and wrote automated tests that catch mistakes before release.',
+      },
     ],
     stack: [
       'TypeScript',
       'Express',
       'Prisma',
-      'MariaDB',
+      'MySQL',
       'Redis',
       'BullMQ',
       'React',
@@ -51,12 +92,37 @@ export const companyWork = [
   {
     id: 'web',
     name: 'Company websites and CMS',
-    links: [{ label: 'LuyLeun', href: 'https://luyleun.com' }],
+    links: [
+      { label: 'Delightech', href: 'https://delightech.com.kh' },
+      { label: 'LuyLeun', href: 'https://luyleun.com' },
+    ],
+    shots: [
+      {
+        src: '/sites/delightech.jpg',
+        alt: 'Home page of the Delightech website',
+        href: 'https://delightech.com.kh',
+      },
+      {
+        src: '/sites/luyleun.jpg',
+        alt: 'Home page of the LuyLeun website',
+        href: 'https://luyleun.com',
+      },
+    ],
     summary:
-      'The Delightech and LuyLeun websites in Khmer and English, and the content system that feeds them.',
+      'The public websites for Delightech and LuyLeun, in Khmer and English, and the tool staff use to update them. I built both.',
     points: [
-      'Moved the websites and the CMS into one monorepo with shared API contracts.',
-      'Set up cloud deployment and database backups.',
+      {
+        label: 'Easy updates',
+        text: 'Staff can change website content themselves, without a developer.',
+      },
+      {
+        label: 'Fewer mistakes',
+        text: 'Moved the websites and the editing tool into one codebase, where they share the same data rules.',
+      },
+      {
+        label: 'Data protection',
+        text: 'Set up automatic database backups that are test-restored, with each result reported to the team.',
+      },
     ],
     stack: [
       'Next.js',
@@ -72,34 +138,29 @@ export const companyWork = [
     id: 'ops',
     name: 'Company monitoring',
     summary:
-      "Metrics, alerts, logs, traces and uptime checks for the company's services.",
+      "A system that watches the company's servers and applications. I built it on my own.",
     points: [
-      "Set up monitoring across the company's servers.",
-      'Built dashboards and alerts for finding the cause of an incident.',
+      {
+        label: 'Early warning',
+        text: 'Sends the team a Telegram alert when a server or service has a problem.',
+      },
+      {
+        label: 'Faster fixes',
+        text: 'Keeps errors, speed and uptime records in one place, so the team can trace a problem to its cause.',
+      },
     ],
     stack: ['Prometheus', 'Grafana', 'Elasticsearch', 'Kibana', 'Uptime Kuma'],
-  },
-  {
-    id: 'more',
-    name: 'Smaller work',
-    summary: "Tools for colleagues and for other teams' applications.",
-    points: [
-      'Customer chat dashboard with handoff between AI and staff.',
-      'Identity verification service used by other applications.',
-    ],
-    stack: ['Next.js', 'React', 'WebSocket', 'Express'],
   },
 ];
 
 export const otherRoles = [
   {
     organization: 'Bambii Coffee',
-    href: 'https://bambiicoffee.com/',
     logo: '/bambii.svg',
     role: 'Project Manager and Software Developer',
     period: 'Mar 2025 to May 2026',
     summary:
-      "Mobile app and backend for a coffee shop's ordering and inventory, with ABA KHQR payment.",
+      "Mobile app and backend for a coffee shop's ordering and inventory, with ABA KHQR for seemless payment.",
   },
   {
     organization: 'SmartBox Cambodia',
@@ -155,7 +216,7 @@ export const personalProjects: {
     name: 'NAK Scrum',
     summary:
       'Scrum tool where the Product Owner supplies work and the Scrum Master assigns it on a timeline.',
-    links: [],
+    links: [{ label: 'Code', href: 'https://github.com/NAK110/NAK_SCRUM' }],
   },
 ];
 

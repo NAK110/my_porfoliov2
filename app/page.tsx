@@ -92,36 +92,46 @@ function Row({
   children,
 }: {
   title: string;
-  href: string;
+  href?: string;
   logo?: string;
   detail: string;
   period: string;
   children?: React.ReactNode;
 }) {
+  const label = (
+    <>
+      {logo && (
+        // * White tile keeps a dark logo readable on the dark theme.
+        <Image
+          src={logo}
+          alt=""
+          width={20}
+          height={20}
+          className="rounded-sm bg-white"
+        />
+      )}
+      {title}
+    </>
+  );
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-col gap-x-4 sm:flex-row sm:flex-wrap sm:items-baseline sm:justify-between">
         <h3>
-          <a
-            href={href}
-            target="_blank"
-            className={cn(
-              'flex items-center gap-2 underline-offset-4 hover:underline',
-              rowTap
-            )}
-          >
-            {logo && (
-              // * White tile keeps a dark logo readable on the dark theme.
-              <Image
-                src={logo}
-                alt=""
-                width={20}
-                height={20}
-                className="rounded-sm bg-white"
-              />
-            )}
-            {title}
-          </a>
+          {href ? (
+            <a
+              href={href}
+              target="_blank"
+              className={cn(
+                'flex items-center gap-2 underline-offset-4 hover:underline',
+                rowTap
+              )}
+            >
+              {label}
+            </a>
+          ) : (
+            <span className="flex items-center gap-2">{label}</span>
+          )}
         </h3>
         <span className="text-sm text-muted-foreground">{period}</span>
       </div>
@@ -194,34 +204,59 @@ export default function Home() {
                 <div className="flex flex-col gap-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                     <h3 className="text-base">{item.name}</h3>
-                    {item.links?.map(link => (
-                      <a
-                        key={link.label}
-                        href={link.href}
-                        target="_blank"
-                        className={cn(
-                          'text-muted-foreground underline underline-offset-4 hover:text-foreground',
-                          inlineTap
-                        )}
-                      >
-                        {link.label}
-                      </a>
-                    ))}
+                    {item.links && (
+                      <div className="flex gap-3 pointer-coarse:gap-5">
+                        {item.links.map(link => (
+                          <a
+                            key={link.label}
+                            href={link.href}
+                            target="_blank"
+                            className={cn(
+                              'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                              inlineTap
+                            )}
+                          >
+                            {link.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <p className="text-muted-foreground">{item.summary}</p>
                 </div>
+                {item.shots && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {item.shots.map(shot => (
+                      <a key={shot.src} href={shot.href} target="_blank">
+                        <Image
+                          src={shot.src}
+                          alt={shot.alt}
+                          width={1280}
+                          height={800}
+                          sizes="(min-width: 640px) 20rem, 100vw"
+                          className="rounded-md border"
+                        />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <ul className="flex list-disc flex-col gap-1 pl-4">
                   {item.points.map(point => (
-                    <li key={point}>{point}</li>
+                    <li key={point.label}>
+                      <span className="font-medium">{point.label}.</span>{' '}
+                      {point.text}
+                    </li>
                   ))}
                 </ul>
-                <div className="flex flex-wrap gap-1.5">
-                  {item.stack.map(tech => (
-                    <Badge key={tech} variant="secondary">
-                      {tech}
-                    </Badge>
-                  ))}
-                </div>
+                {item.stack.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.stack.map(tech => (
+                      <Badge key={tech} variant="secondary">
+                        {tech}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
