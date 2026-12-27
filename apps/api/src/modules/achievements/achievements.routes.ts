@@ -7,7 +7,13 @@ import {
 import { Router, type Response } from 'express';
 import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import { visibleSections } from '../sections';
 
@@ -41,17 +47,12 @@ export function achievementOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   const all = () => listAchievements(db);
 
-  // * Every change answers the whole list, so the Portal never has to piece it together.
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      achievements: await all(),
-      refreshed: await refreshSite('achievements'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such Achievement' });
-  };
+  const { changed, changedOne } = listAnswers(
+    'achievements',
+    all,
+    () => refreshSite('achievements'),
+    'No such Achievement'
+  );
 
   router.get('/achievements', async (_request, response) => {
     response.json(await all());
@@ -65,28 +66,20 @@ export function achievementOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     }
     const last = await db.achievement.aggregate({ _max: { position: true } });
     await db.achievement.create({
-      data: { ...stored(entry.data), position: (last._max.position ?? 0) + 1 },
+      data: { ...stored(entry.data), position: positionAfter(last) },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
-  router.put('/achievements/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.achievement.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.achievement.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/achievements',
+    db,
+    changed,
+    () => db.achievement.findMany({ select: { id: true } }),
+    (id, position) =>
+      db.achievement.update({ where: { id }, data: { position } })
+  );
 
   router.put('/achievements/:id', async (request, response) => {
     const entry = achievementEditSchema.safeParse(request.body);
@@ -98,22 +91,14 @@ export function achievementOwnerRoutes(db: Db, refreshSite: RefreshSite) {
       where: { id: toId(request.params.id) },
       data: stored(entry.data),
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   router.delete('/achievements/:id', async (request, response) => {
     const { count } = await db.achievement.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;

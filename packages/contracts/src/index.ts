@@ -472,3 +472,14 @@ export const exportSchema = z.object({
   education: ownerEducationListSchema,
   achievements: ownerAchievementsSchema,
 });
+
+// * Names what a save changed. The API sends it and the site's cache is tagged with it.
+export type CacheTag =
+  | 'profile'
+  | 'contact-links'
+  | 'sections'
+  | 'skills'
+  | 'roles'
+  | 'personal-projects'
+  | 'education'
+  | 'achievements';

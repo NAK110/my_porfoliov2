@@ -1,3 +1,5 @@
+import type { CacheTag } from '@portfolio/contracts';
+
 export type SiteConfig = {
   siteUrl: string;
   revalidateSecret: string;
@@ -5,7 +7,7 @@ export type SiteConfig = {
 
 export function createSiteRefresh({ siteUrl, revalidateSecret }: SiteConfig) {
   // * Never throws: the content is already saved, and the site's cache also expires on a timer.
-  return async (tag: string) => {
+  return async (tag: CacheTag) => {
     try {
       const response = await fetch(new URL('/api/revalidate', siteUrl), {
         method: 'POST',
