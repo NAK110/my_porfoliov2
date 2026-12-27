@@ -227,13 +227,27 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(dialog.getByText('Not saved. Check: Address.')).toBeVisible();
   await dialog.getByLabel('Address').fill('https://github.com/example');
+  // * Held back, to try closing the dialog while it saves.
+  const api = `${apiUrl}/owner/contact-links`;
+  const held = Promise.withResolvers<void>();
+  await page.route(api, async route => {
+    if (route.request().method() === 'POST') await held.promise;
+    await route.continue();
+  });
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Saving…' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // * Long enough for a dialog that was closing to be gone.
+  await page.waitForTimeout(500);
+  await expect(dialog).toBeVisible();
+  held.resolve();
   await expect(dialog).toBeHidden();
   await expect(added).toBeVisible();
   await expect(page.getByText(saved)).toBeVisible();
 
   await moveUp(page, links, label);
   await expect(rows(links).nth(2)).toHaveAccessibleName(label);
+  await expect(page.getByText(saved)).toHaveCount(1);
   await site.goto(siteUrl);
   const published = site.getByRole('link', { name: label });
   await expect(published).toBeVisible();
@@ -332,6 +346,19 @@ test('the Owner adds a technology and puts it in a skill group', async ({
     await dialog.getByRole('combobox', { name: 'Add a technology' }).click();
     await page.getByRole('option', { name: technology }).click();
   }
+  const handle = dialog.getByRole('button', { name: `Reorder ${name}` });
+  await handle.focus();
+  await page.keyboard.press('Space');
+  await expect(handle).toHaveAttribute('aria-pressed', 'true');
+  await expect(async () => {
+    if ((await handle.getAttribute('aria-pressed')) === 'true') {
+      await page.keyboard.press('Escape');
+    }
+    await expect(handle).not.toHaveAttribute('aria-pressed', 'true', {
+      timeout: 500,
+    });
+  }).toPass();
+  await expect(dialog.getByLabel('Group name')).toHaveValue(groupName);
   await moveUp(page, dialog, name);
   await expect(dialog.getByRole('listitem').first()).toHaveAccessibleName(name);
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
@@ -479,6 +506,10 @@ test('the Owner manages a Personal project', async ({ page, context }) => {
     await link.getByLabel('Address').fill('https://compiler.example.com');
   }
   await moveUp(page, page.locator('form'), 'link 2');
+  // * The focus goes with the row that was moved.
+  await expect(
+    page.getByRole('button', { name: 'Reorder link 1' })
+  ).toBeFocused();
   await page.getByRole('button', { name: 'Add project' }).click();
   await expect(page).toHaveURL(/\/personal-projects\/\d+$/);
   await expect(page.getByText(saved)).toBeVisible();
@@ -507,6 +538,36 @@ test('the Owner manages a Personal project', async ({ page, context }) => {
   await choose(page, 'Personal projects');
   await expect(added.getByText('Hidden', { exact: true })).toBeVisible();
   await expectNoOverflow(page);
+  await confirmDelete(page, added, name);
+});
+
+test('a slow add neither repeats nor pulls the Owner back', async ({
+  page,
+}) => {
+  const name = `Slow ${Date.now()}`;
+  await signIn(page);
+  await page.goto(`${portalUrl}/personal-projects/new`);
+  const held = Promise.withResolvers<void>();
+  await page.route(`${apiUrl}/owner/personal-projects`, async route => {
+    if (route.request().method() === 'POST') await held.promise;
+    await route.continue();
+  });
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Summary').fill('Takes its time.');
+  await page.getByRole('button', { name: 'Add project' }).click();
+  await choose(page, 'Education');
+  const answered = page.waitForResponse(
+    response => response.request().method() === 'POST'
+  );
+  held.resolve();
+  await answered;
+  // * Long enough for a page change that should not happen.
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(`${portalUrl}/education`);
+
+  await choose(page, 'Personal projects');
+  const projects = page.getByRole('region', { name: 'Personal projects' });
+  const added = projects.getByRole('row', { name });
   await confirmDelete(page, added, name);
 });
 

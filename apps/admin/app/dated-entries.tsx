@@ -11,7 +11,7 @@ import { EditorDialog, useEditorDialog } from './editor-dialog';
 import { EntryTable } from './entry-table';
 import { monthLabel, MonthPicker } from './month-picker';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 // * Education and Achievements differ only in their fields, so one editor serves both.
 type Values = { title: string; hidden: boolean };
@@ -72,11 +72,11 @@ export function DatedEntries<
   // * Held here, because a deleted Entry's row is gone before the result can be shown.
   const remove = useEntryChange(kind, kind.remove);
 
-  const dialog = useEditorDialog<Result>();
+  const dialog = useEditorDialog<Result>(reorder, remove);
   const chosen = entries.data?.find(entry => entry.id === dialog.open);
 
   return (
-    <PageSection
+    <PortalPage
       title={kind.title}
       action={
         <Button
@@ -110,15 +110,18 @@ export function DatedEntries<
               },
             }))}
           edit={entry => () => dialog.show(entry.id)}
-          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          order={{
+            onOrder: ids => dialog.run(reorder, ids),
+            pending: reorder.isPending,
+          }}
           remove={{
             title: entry => `Delete ${entry.title}?`,
-            onDelete: remove.mutate,
+            onDelete: id => dialog.run(remove, id),
             pending: remove.isPending,
           }}
         />
       )}
-      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={dialog.result} />
       <SaveResult save={reorder} />
       <SaveResult save={remove} />
       <EditorDialog
@@ -137,7 +140,7 @@ export function DatedEntries<
           <NewEntry kind={kind} onSaved={dialog.finish} />
         )}
       </EditorDialog>
-    </PageSection>
+    </PortalPage>
   );
 }
 

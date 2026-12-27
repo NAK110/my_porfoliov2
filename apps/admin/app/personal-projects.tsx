@@ -25,7 +25,7 @@ import { newestId, useAdded, useOpenAdded, type Added } from './added';
 import { EntryPending } from './entry-page';
 import { EntryTable } from './entry-table';
 import { FormRows } from './form-rows';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 
 type Saved = Awaited<ReturnType<typeof addPersonalProject>>;
@@ -68,7 +68,7 @@ export function PersonalProjectsEditor() {
   const remove = useProjectChange(deletePersonalProject);
 
   return (
-    <PageSection
+    <PortalPage
       title="Personal projects"
       action={
         <Link
@@ -101,27 +101,28 @@ export function PersonalProjectsEditor() {
       )}
       <SaveResult save={reorder} />
       <SaveResult save={remove} />
-    </PageSection>
+    </PortalPage>
   );
 }
 
 const back = { href: '/personal-projects', label: 'Personal projects' };
 
 export function NewProjectPage() {
-  const openAdded = useOpenAdded();
+  const { openAdded, leaving } = useOpenAdded();
   const add = useProjectChange(addPersonalProject, saved =>
     openAdded(`/personal-projects/${newestId(saved.projects)}`, saved)
   );
 
   return (
-    <PageSection title="New personal project" back={back}>
+    <PortalPage title="New personal project" back={back}>
       <ProjectForm
         id="new-project"
         initial={blank}
         save={add}
+        leaving={leaving}
         submitLabel="Add project"
       />
-    </PageSection>
+    </PortalPage>
   );
 }
 
@@ -136,9 +137,9 @@ export function ProjectPage({ id }: { id: number }) {
   }
 
   return (
-    <PageSection title={project.name} back={back}>
+    <PortalPage title={project.name} back={back}>
       <ExistingProject project={project} />
-    </PageSection>
+    </PortalPage>
   );
 }
 
@@ -171,6 +172,7 @@ function ProjectForm({
   submitLabel,
   added,
   onEdit,
+  leaving = false,
 }: {
   id: string;
   initial: PersonalProjectEdit;
@@ -178,6 +180,7 @@ function ProjectForm({
   submitLabel: string;
   added?: Added;
   onEdit?: () => void;
+  leaving?: boolean;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -348,7 +351,7 @@ function ProjectForm({
         type="submit"
         size="lg"
         className={`self-start ${touch}`}
-        disabled={save.isPending}
+        disabled={save.isPending || leaving}
       >
         {save.isPending ? 'Saving…' : submitLabel}
       </Button>

@@ -1,4 +1,4 @@
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 // * Stands in for an Entry's page until the Entry is there to show.
 export function EntryPending({
@@ -11,7 +11,7 @@ export function EntryPending({
   queries: { isPending: boolean; isError: boolean }[];
 }) {
   return (
-    <PageSection title={noun} back={back}>
+    <PortalPage title={noun} back={back}>
       {queries.some(query => query.isError) ? (
         <p role="alert">The {noun} could not be loaded. Reload to try again.</p>
       ) : queries.some(query => query.isPending) ? (
@@ -19,6 +19,6 @@ export function EntryPending({
       ) : (
         <p role="alert">That {noun} no longer exists.</p>
       )}
-    </PageSection>
+    </PortalPage>
   );
 }

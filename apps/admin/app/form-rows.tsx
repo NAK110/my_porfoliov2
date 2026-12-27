@@ -1,12 +1,12 @@
 'use client';
 
 import { arrayMove } from '@dnd-kit/sortable';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { touch } from '@/lib/utils';
 import { SortableList, SortableRow } from './sortable';
 
-// * A list that is saved with the rest of its form. A row has no id until then, so it is known by its place.
+// * A list that is saved with the rest of its form. A row has no id until then, so it is named by its place.
 export function FormRows<Row>({
   noun,
   rows,
@@ -18,8 +18,17 @@ export function FormRows<Row>({
   onChange: (rows: Row[]) => void;
   children: (row: Row, index: number) => ReactNode;
 }) {
+  // * One key for each row, moved and removed along with it.
+  const [keys, setKeys] = useState<number[]>(() =>
+    rows.map((_, index) => index)
+  );
+  if (keys.length !== rows.length) {
+    const next = Math.max(-1, ...keys) + 1;
+    // * Rows are added at the end, and a reset may leave fewer.
+    setKeys(rows.map((_, index) => keys[index] ?? next + index - keys.length));
+  }
   const items = rows.map((_, index) => ({
-    id: `${noun}-${index}`,
+    id: `${noun}-${keys[index]}`,
     name: `${noun} ${index + 1}`,
   }));
   const title = noun === 'point' ? 'Point' : 'Link';
@@ -27,11 +36,14 @@ export function FormRows<Row>({
   return (
     <SortableList
       items={items}
-      onMove={(from, to) => onChange(arrayMove(rows, from, to))}
+      onMove={(from, to) => {
+        setKeys(arrayMove(keys, from, to));
+        onChange(arrayMove(rows, from, to));
+      }}
     >
       <ol className="flex w-full flex-col gap-3">
         {rows.map((row, index) => (
-          <SortableRow key={index} {...items[index]!}>
+          <SortableRow key={items[index]!.id} {...items[index]!}>
             {sortable => (
               <li
                 ref={sortable.ref}
@@ -48,9 +60,10 @@ export function FormRows<Row>({
                     size="lg"
                     className={`self-start ${touch}`}
                     aria-label={`Remove ${noun} ${index + 1}`}
-                    onClick={() =>
-                      onChange(rows.filter((_row, other) => other !== index))
-                    }
+                    onClick={() => {
+                      setKeys(keys.filter((_key, other) => other !== index));
+                      onChange(rows.filter((_row, other) => other !== index));
+                    }}
                   >
                     Remove
                   </Button>

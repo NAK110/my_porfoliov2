@@ -2,8 +2,8 @@ import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 
-// * The frame of one Portal page: its heading, its main action and its content.
-export function PageSection({
+// * Shared, so that every page is a region named by its heading.
+export function PortalPage({
   title,
   description,
   action,

@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
-import { SortableList, SortableRow } from './sortable';
+import { SortableList, SortableRow, type RowSorting } from './sortable';
 
 type Entry = { id: number; hidden?: boolean };
 
@@ -27,7 +27,7 @@ export type Column<Item> = {
 
 const action = 'pointer-coarse:size-11';
 // * Left off narrow screens, where the name, the hidden state and the actions are enough.
-const extra = 'hidden max-w-64 truncate md:table-cell';
+const wideScreenCell = 'hidden max-w-64 truncate md:table-cell';
 
 export function EntryTable<Item extends Entry>({
   entries,
@@ -54,10 +54,7 @@ export function EntryTable<Item extends Entry>({
     return <p className="text-sm text-muted-foreground">Nothing here yet.</p>;
   }
 
-  const row = (
-    entry: Item,
-    sortable?: Parameters<Parameters<typeof SortableRow>[0]['children']>[0]
-  ) => {
+  const row = (entry: Item, sortable?: RowSorting) => {
     const name = nameOf(entry);
     const target = edit(entry);
     return (
@@ -74,7 +71,7 @@ export function EntryTable<Item extends Entry>({
           {entry.hidden && <Badge variant="secondary">Hidden</Badge>}
         </TableCell>
         {columns.map(column => (
-          <TableCell key={column.label} className={extra}>
+          <TableCell key={column.label} className={wideScreenCell}>
             {column.cell(entry)}
           </TableCell>
         ))}
@@ -126,7 +123,7 @@ export function EntryTable<Item extends Entry>({
           )}
           <TableHead>Name</TableHead>
           {columns.map(column => (
-            <TableHead key={column.label} className={extra}>
+            <TableHead key={column.label} className={wideScreenCell}>
               {column.label}
             </TableHead>
           ))}

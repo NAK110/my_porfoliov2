@@ -23,7 +23,7 @@ import { cn, touch } from '@/lib/utils';
 import { EditorDialog, useEditorDialog } from './editor-dialog';
 import { EntryTable } from './entry-table';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 type Saved = Awaited<ReturnType<typeof addTechnology>>;
 
@@ -48,14 +48,14 @@ export const useTechnologies = () =>
 
 export function TechnologiesEditor() {
   const technologies = useTechnologies();
-  const dialog = useEditorDialog<Saved>();
   const remove = useTechnologyChange(deleteTechnology);
+  const dialog = useEditorDialog<Saved>(remove);
   const chosen = technologies.data?.find(
     technology => technology.id === dialog.open
   );
 
   return (
-    <PageSection
+    <PortalPage
       title="Technologies"
       action={
         <Button
@@ -94,13 +94,13 @@ export function TechnologiesEditor() {
           edit={technology => () => dialog.show(technology.id)}
           remove={{
             title: technology => `Delete ${technology.name}?`,
-            onDelete: remove.mutate,
+            onDelete: id => dialog.run(remove, id),
             pending: remove.isPending,
             blocked: technology => technology.usedIn.length > 0,
           }}
         />
       )}
-      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={dialog.result} />
       <SaveResult save={remove} />
       <EditorDialog
         open={dialog.open === 'new' || chosen !== undefined}
@@ -117,7 +117,7 @@ export function TechnologiesEditor() {
           <NewTechnology onSaved={dialog.finish} />
         )}
       </EditorDialog>
-    </PageSection>
+    </PortalPage>
   );
 }
 

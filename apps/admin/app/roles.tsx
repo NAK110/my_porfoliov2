@@ -31,7 +31,7 @@ import { EntryPending } from './entry-page';
 import { EntryTable } from './entry-table';
 import { monthLabel, MonthPicker } from './month-picker';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 type Saved = Awaited<ReturnType<typeof addRole>>;
 
@@ -61,12 +61,15 @@ function useRoleChange<Value>(
   return useListChange('roles', saved => saved.roles, change, after);
 }
 
-export function RolesEditor() {
-  const roles = useQuery({
+const useRoles = () =>
+  useQuery({
     queryKey: ['roles'],
     queryFn: getRoles,
     staleTime: Infinity,
   });
+
+export function RolesEditor() {
+  const roles = useRoles();
   const reorder = useRoleChange(orderRoles);
   const queryClient = useQueryClient();
   const remove = useRoleChange(deleteRole, () => {
@@ -76,7 +79,7 @@ export function RolesEditor() {
   });
 
   return (
-    <PageSection
+    <PortalPage
       title="Roles"
       description="The first Role without an end month is your current one."
       action={
@@ -115,36 +118,33 @@ export function RolesEditor() {
       )}
       <SaveResult save={reorder} />
       <SaveResult save={remove} />
-    </PageSection>
+    </PortalPage>
   );
 }
 
 const back = { href: '/roles', label: 'Roles' };
 
 export function NewRolePage() {
-  const openAdded = useOpenAdded();
+  const { openAdded, leaving } = useOpenAdded();
   const add = useRoleChange(addRole, saved =>
     openAdded(`/roles/${newestId(saved.roles)}`, saved)
   );
 
   return (
-    <PageSection title="New Role" back={back}>
+    <PortalPage title="New Role" back={back}>
       <RoleForm
         id="new-role"
         initial={blank}
         save={add}
+        leaving={leaving}
         submitLabel="Add Role"
       />
-    </PageSection>
+    </PortalPage>
   );
 }
 
 export function RolePage({ id }: { id: number }) {
-  const roles = useQuery({
-    queryKey: ['roles'],
-    queryFn: getRoles,
-    staleTime: Infinity,
-  });
+  const roles = useRoles();
   const role = roles.data?.find(role => role.id === id);
 
   if (!role) {
@@ -152,11 +152,11 @@ export function RolePage({ id }: { id: number }) {
   }
 
   return (
-    <PageSection title={role.organisation} back={back}>
+    <PortalPage title={role.organisation} back={back}>
       <Logo role={role} />
       <ExistingRole role={role} />
       <CompanyWorkList role={role} />
-    </PageSection>
+    </PortalPage>
   );
 }
 
@@ -262,6 +262,7 @@ function RoleForm({
   submitLabel,
   added,
   onEdit,
+  leaving = false,
 }: {
   id: string;
   initial: RoleEdit;
@@ -269,6 +270,7 @@ function RoleForm({
   submitLabel: string;
   added?: Added;
   onEdit?: () => void;
+  leaving?: boolean;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -365,7 +367,7 @@ function RoleForm({
         type="submit"
         size="lg"
         className={`self-start ${touch}`}
-        disabled={save.isPending}
+        disabled={save.isPending || leaving}
       >
         {save.isPending ? 'Saving…' : submitLabel}
       </Button>

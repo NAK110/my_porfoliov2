@@ -73,6 +73,12 @@ export function SortableList({
   );
 }
 
+export type RowSorting = {
+  ref: (element: HTMLElement | null) => void;
+  style: CSSProperties;
+  handle: ReactNode;
+};
+
 export function SortableRow({
   id,
   name,
@@ -80,11 +86,7 @@ export function SortableRow({
   children,
 }: Item & {
   disabled?: boolean;
-  children: (row: {
-    ref: (element: HTMLElement | null) => void;
-    style: CSSProperties;
-    handle: ReactNode;
-  }) => ReactNode;
+  children: (row: RowSorting) => ReactNode;
 }) {
   const sortable = useSortable({ id, disabled });
   const style: CSSProperties = {

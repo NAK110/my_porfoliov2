@@ -34,7 +34,7 @@ import { newestId, useAdded, useOpenAdded, type Added } from './added';
 import { EntryPending } from './entry-page';
 import { EntryTable } from './entry-table';
 import { FormRows } from './form-rows';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 import { useTechnologies } from './technologies';
 
@@ -127,7 +127,7 @@ const backTo = (role: number) => ({ href: `/roles/${role}`, label: 'Role' });
 
 export function NewCompanyWorkPage({ roleId }: { roleId: number }) {
   const technologies = useTechnologies();
-  const openAdded = useOpenAdded();
+  const { openAdded, leaving } = useOpenAdded();
   const add = useCompanyWorkChange(addCompanyWork, saved =>
     openAdded(
       `/roles/${roleId}/company-work/${newestId(saved.companyWork)}`,
@@ -143,7 +143,7 @@ export function NewCompanyWorkPage({ roleId }: { roleId: number }) {
   }
 
   return (
-    <PageSection title="New Company work" back={back}>
+    <PortalPage title="New Company work" back={back}>
       <WorkForm
         id="new-work"
         initial={{
@@ -157,9 +157,10 @@ export function NewCompanyWorkPage({ roleId }: { roleId: number }) {
         }}
         technologies={technologies.data}
         save={add}
+        leaving={leaving}
         submitLabel="Add Company work"
       />
-    </PageSection>
+    </PortalPage>
   );
 }
 
@@ -188,9 +189,9 @@ export function CompanyWorkPage({
   }
 
   return (
-    <PageSection title={work.name} back={back}>
+    <PortalPage title={work.name} back={back}>
       <ExistingWork work={work} technologies={technologies.data} />
-    </PageSection>
+    </PortalPage>
   );
 }
 
@@ -231,6 +232,7 @@ function WorkForm({
   submitLabel,
   added,
   onEdit,
+  leaving = false,
 }: {
   id: string;
   initial: CompanyWorkEdit;
@@ -239,6 +241,7 @@ function WorkForm({
   submitLabel: string;
   added?: Added;
   onEdit?: () => void;
+  leaving?: boolean;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -503,7 +506,7 @@ function WorkForm({
         type="submit"
         size="lg"
         className={`self-start ${touch}`}
-        disabled={save.isPending}
+        disabled={save.isPending || leaving}
       >
         {save.isPending ? 'Saving…' : submitLabel}
       </Button>

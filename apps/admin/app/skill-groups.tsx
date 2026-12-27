@@ -33,7 +33,7 @@ import { EntryTable } from './entry-table';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 import { SortableList, SortableRow } from './sortable';
 import { useTechnologies } from './technologies';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 type Saved = Awaited<ReturnType<typeof addSkillGroup>>;
 
@@ -67,7 +67,7 @@ export function SkillGroupsEditor() {
   // * Held here, because a deleted group's row is gone before the result can be shown.
   const remove = useSkillGroupChange(deleteSkillGroup);
 
-  const dialog = useEditorDialog<Saved>();
+  const dialog = useEditorDialog<Saved>(reorder, remove);
   const chosen = groups.data?.find(group => group.id === dialog.open);
   const names = new Map(
     technologies.data?.map(({ id, name }) => [id, name]) ?? []
@@ -75,7 +75,7 @@ export function SkillGroupsEditor() {
   const ready = groups.data && technologies.data;
 
   return (
-    <PageSection
+    <PortalPage
       title="Skill groups"
       description="The Skills Section and the scrolling strip show these."
       action={
@@ -108,15 +108,18 @@ export function SkillGroupsEditor() {
             },
           ]}
           edit={group => () => dialog.show(group.id)}
-          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          order={{
+            onOrder: ids => dialog.run(reorder, ids),
+            pending: reorder.isPending,
+          }}
           remove={{
             title: group => `Delete the ${group.name} group?`,
-            onDelete: remove.mutate,
+            onDelete: id => dialog.run(remove, id),
             pending: remove.isPending,
           }}
         />
       )}
-      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={dialog.result} />
       <SaveResult save={reorder} />
       <SaveResult save={remove} />
       <EditorDialog
@@ -139,7 +142,7 @@ export function SkillGroupsEditor() {
             />
           ))}
       </EditorDialog>
-    </PageSection>
+    </PortalPage>
   );
 }
 

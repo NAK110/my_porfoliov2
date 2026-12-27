@@ -21,7 +21,7 @@ import { touch } from '@/lib/utils';
 import { EditorDialog, useEditorDialog } from './editor-dialog';
 import { EntryTable } from './entry-table';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 const blank: ContactLinkEdit = { label: '', url: '', hidden: false };
 
@@ -44,11 +44,11 @@ export function ContactLinksEditor() {
   // * Held here, because a deleted link's row is gone before the result can be shown.
   const remove = useContactLinkChange(deleteContactLink);
 
-  const dialog = useEditorDialog<Saved>();
+  const dialog = useEditorDialog<Saved>(reorder, remove);
   const chosen = links.data?.find(link => link.id === dialog.open);
 
   return (
-    <PageSection
+    <PortalPage
       title="Contact links"
       description="The résumé and email links come from the Profile."
       action={
@@ -75,15 +75,18 @@ export function ContactLinksEditor() {
           nameOf={link => link.label}
           columns={[{ label: 'Address', cell: link => link.url }]}
           edit={link => () => dialog.show(link.id)}
-          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          order={{
+            onOrder: ids => dialog.run(reorder, ids),
+            pending: reorder.isPending,
+          }}
           remove={{
             title: link => `Delete the ${link.label} link?`,
-            onDelete: remove.mutate,
+            onDelete: id => dialog.run(remove, id),
             pending: remove.isPending,
           }}
         />
       )}
-      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={dialog.result} />
       <SaveResult save={reorder} />
       <SaveResult save={remove} />
       <EditorDialog
@@ -97,7 +100,7 @@ export function ContactLinksEditor() {
           <NewLink onSaved={dialog.finish} />
         )}
       </EditorDialog>
-    </PageSection>
+    </PortalPage>
   );
 }
 

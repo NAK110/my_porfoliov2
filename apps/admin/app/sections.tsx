@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { getSections, hideSection, orderSections } from '@/lib/api';
 import { inOrder, SaveResult, useListChange } from './save';
 import { SortableList, SortableRow } from './sortable';
-import { PageSection } from './page-section';
+import { PortalPage } from './portal-page';
 
 const names: Record<SectionKey, string> = {
   'current-roles': 'Current Roles in full',
@@ -36,7 +36,7 @@ export function SectionsEditor() {
   const shown = inOrder(sections.data ?? [], ({ key }) => key, reorder);
 
   return (
-    <PageSection
+    <PortalPage
       title="Sections"
       description="The order of the public page. The header and technology strip stay at the top."
     >
@@ -86,7 +86,7 @@ export function SectionsEditor() {
           <SaveResult save={reorder} />
         </>
       )}
-    </PageSection>
+    </PortalPage>
   );
 }
 
