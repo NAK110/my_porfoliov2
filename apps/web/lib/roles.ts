@@ -3,7 +3,8 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 export async function getRoles() {
   'use cache';
-  cacheTag('roles');
+  // * Company work names its technologies, which the Owner may rename.
+  cacheTag('roles', 'skills');
   // * The long expiry keeps serving the last good copy while the API or database is down.
   cacheLife({ stale: 300, revalidate: 3600, expire: 31_536_000 });
 

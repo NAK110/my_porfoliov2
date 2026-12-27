@@ -112,6 +112,7 @@ test('the Owner adds Roles and visitors read them in the order added', async () 
       url: 'https://engines.example.com',
       logo: null,
       summary: 'Built the engine.',
+      companyWork: [],
     },
     {
       id: expect.any(Number),
@@ -122,6 +123,7 @@ test('the Owner adds Roles and visitors read them in the order added', async () 
       url: null,
       logo: null,
       summary: '',
+      companyWork: [],
     },
   ]);
 });

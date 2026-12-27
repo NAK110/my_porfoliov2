@@ -107,7 +107,7 @@ export type Technology = z.infer<typeof technologySchema>;
 
 export const ownerTechnologySchema = technologySchema.extend({
   simpleIcon: z.string().nullable(),
-  // * The names of the skill groups that hold it. A technology in use cannot be deleted.
+  // * The names of the skill groups and Company work that hold it. A technology in use cannot be deleted.
   usedIn: z.array(z.string()),
 });
 
@@ -187,6 +187,58 @@ export const roleEditSchema = z
 
 export type RoleEdit = z.infer<typeof roleEditSchema>;
 
+const companyWorkLink = z.object({
+  label: requiredText,
+  url: z.string().trim().pipe(webAddress),
+});
+
+const pointEdit = z.object({
+  label: requiredText,
+  text: requiredText,
+  hidden: z.boolean(),
+});
+
+// * Everything here is public: what a product does and the author's part, never employer internals.
+export const companyWorkEditSchema = z.object({
+  roleId: z.number().int(),
+  name: requiredText,
+  summary: requiredText,
+  // * Points, technologies and links are in the order shown.
+  points: z.array(pointEdit),
+  technologyIds: z
+    .array(z.number().int())
+    .refine(
+      ids => new Set(ids).size === ids.length,
+      'A technology is listed twice'
+    ),
+  links: z.array(companyWorkLink),
+  hidden: z.boolean(),
+});
+
+export type CompanyWorkEdit = z.infer<typeof companyWorkEditSchema>;
+
+const companyWorkSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  summary: z.string(),
+  points: z.array(z.object({ label: z.string(), text: z.string() })),
+  technologies: z.array(z.object({ id: z.number().int(), name: z.string() })),
+  links: z.array(z.object({ label: z.string(), url: z.string() })),
+});
+
+export const ownerCompanyWorkSchema = companyWorkEditSchema.extend({
+  id: z.number().int(),
+});
+
+export type OwnerCompanyWork = z.infer<typeof ownerCompanyWorkSchema>;
+
+export const ownerCompanyWorkListSchema = z.array(ownerCompanyWorkSchema);
+
+export const companyWorkSaveSchema = z.object({
+  companyWork: ownerCompanyWorkListSchema,
+  refreshed: z.boolean(),
+});
+
 const roleSchema = z.object({
   id: z.number().int(),
   organisation: z.string(),
@@ -201,7 +253,10 @@ const roleSchema = z.object({
 
 export type Role = z.infer<typeof roleSchema>;
 
-export const rolesSchema = z.array(roleSchema);
+// * A Role with any Company work here is shown in full.
+export const rolesSchema = z.array(
+  roleSchema.extend({ companyWork: z.array(companyWorkSchema) })
+);
 
 export const ownerRoleSchema = roleSchema.extend({ hidden: z.boolean() });
 

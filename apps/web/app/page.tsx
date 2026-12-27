@@ -6,12 +6,7 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import {
-  achievements,
-  companyWork,
-  companyWorkOrganisation,
-  education,
-} from '@/lib/content';
+import { achievements, education } from '@/lib/content';
 import { getContactLinks } from '@/lib/contact-links';
 import { getPersonalProjects } from '@/lib/personal-projects';
 import { getProfile } from '@/lib/profile';
@@ -151,12 +146,12 @@ export default async function Home() {
       getRoles(),
       getPersonalProjects(),
     ]);
-  // * After a promotion there are two, and the block belongs to the one still held.
-  const atEmployer = roles.filter(
-    role => role.organisation === companyWorkOrganisation
+  const rolesInFull = roles.filter(role => role.companyWork.length > 0);
+  const otherRoles = roles.filter(role => role.companyWork.length === 0);
+  // * Links are shared as `#delightech`, so the anchor is the organisation's name.
+  const anchors = rolesInFull.map(role =>
+    role.organisation.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')
   );
-  const employer = atEmployer.find(role => !role.endMonth) ?? atEmployer[0];
-  const otherRoles = roles.filter(role => role !== employer);
   // * A technology in two groups scrolls past once.
   const technologies = [
     ...new Map(
@@ -235,28 +230,34 @@ export default async function Home() {
           <TechMarquee technologies={technologies} />
         </div>
 
-        {employer && (
+        {rolesInFull.map((role, index) => (
           <Section
-            id="delightech"
-            title={employer.organisation}
-            href={employer.url ?? undefined}
-            logo={employer.logo ?? undefined}
-            aside={`${employer.title}, ${periodOf(employer)}`}
+            key={role.id}
+            // * Two Roles at one organisation, as after a promotion, cannot share an anchor.
+            id={
+              anchors.indexOf(anchors[index]!) === index
+                ? anchors[index]!
+                : `${anchors[index]}-${role.id}`
+            }
+            title={role.organisation}
+            href={role.url ?? undefined}
+            logo={role.logo ?? undefined}
+            aside={`${role.title}, ${periodOf(role)}`}
             order={1}
           >
-            {employer.summary && <p className="text-sm">{employer.summary}</p>}
+            {role.summary && <p className="text-sm">{role.summary}</p>}
             <div className="flex flex-col gap-8">
-              {companyWork.map(item => (
+              {role.companyWork.map(item => (
                 <div key={item.id} className="flex flex-col gap-3 text-sm">
                   <div className="flex flex-col gap-1">
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <h3 className="text-base">{item.name}</h3>
-                      {item.links && (
+                      {item.links.length > 0 && (
                         <div className="flex gap-3 pointer-coarse:gap-5">
-                          {item.links.map(link => (
+                          {item.links.map((link, position) => (
                             <a
-                              key={link.label}
-                              href={link.href}
+                              key={position}
+                              href={link.url}
                               target="_blank"
                               className={cn(
                                 'text-muted-foreground underline underline-offset-4 hover:text-foreground',
@@ -271,19 +272,21 @@ export default async function Home() {
                     </div>
                     <p className="text-muted-foreground">{item.summary}</p>
                   </div>
-                  <ul className="flex list-disc flex-col gap-1 pl-4">
-                    {item.points.map(point => (
-                      <li key={point.label}>
-                        <span className="font-medium">{point.label}.</span>{' '}
-                        {point.text}
-                      </li>
-                    ))}
-                  </ul>
-                  {item.stack.length > 0 && (
+                  {item.points.length > 0 && (
+                    <ul className="flex list-disc flex-col gap-1 pl-4">
+                      {item.points.map((point, position) => (
+                        <li key={position}>
+                          <span className="font-medium">{point.label}.</span>{' '}
+                          {point.text}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {item.technologies.length > 0 && (
                     <div className="flex flex-wrap gap-1.5">
-                      {item.stack.map(tech => (
-                        <Badge key={tech} variant="secondary">
-                          {tech}
+                      {item.technologies.map(technology => (
+                        <Badge key={technology.id} variant="secondary">
+                          {technology.name}
                         </Badge>
                       ))}
                     </div>
@@ -292,7 +295,7 @@ export default async function Home() {
               ))}
             </div>
           </Section>
-        )}
+        ))}
 
         {otherRoles.length > 0 && (
           <Section id="roles" title="Other roles" order={2}>

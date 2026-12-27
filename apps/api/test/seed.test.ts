@@ -11,13 +11,18 @@ const db = createDb(inject('databaseUrl'));
 const app = createApp(db, appConfig);
 
 beforeEach(async () => {
+  await db.companyWork.deleteMany();
   await db.profile.deleteMany();
   await db.skillGroup.deleteMany();
   await db.technology.deleteMany();
   await db.role.deleteMany();
   await db.personalProject.deleteMany();
 });
-afterAll(() => db.$disconnect());
+// * Other files clear the technologies, which tagged Company work would prevent.
+afterAll(async () => {
+  await db.companyWork.deleteMany();
+  await db.$disconnect();
+});
 
 test("loads today's Profile into an empty database", async () => {
   await seed(db, fakeStorage());
@@ -227,4 +232,49 @@ test('keeps the Personal projects that are already there', async () => {
 
   const { body } = await request(app).get('/personal-projects');
   expect(body).toMatchObject([{ name: 'Mine' }]);
+});
+
+test("loads today's Company work under the current employer", async () => {
+  await seed(db, fakeStorage());
+
+  const { body } = await request(app).get('/roles');
+  const [employer, ...others] = body;
+  expect(employer.organisation).toBe('Delightech');
+  expect(
+    employer.companyWork.map((work: { name: string }) => work.name)
+  ).toEqual([
+    'Technical leadership',
+    'Loan origination system',
+    'Company websites and CMS',
+    'Company monitoring',
+  ]);
+  expect(
+    employer.companyWork[3].technologies.map(
+      (technology: { name: string }) => technology.name
+    )
+  ).toEqual([
+    'Prometheus',
+    'Grafana',
+    'Elasticsearch',
+    'Kibana',
+    'Uptime Kuma',
+  ]);
+  expect(
+    others.flatMap((role: { companyWork: [] }) => role.companyWork)
+  ).toEqual([]);
+  // * A technology added for a tag does not join a skill group.
+  const skills = await request(app).get('/skills');
+  expect(JSON.stringify(skills.body)).not.toContain('BullMQ');
+});
+
+test('keeps Company work that is already there', async () => {
+  await seed(db, fakeStorage());
+  await db.companyWork.deleteMany({ where: { name: 'Company monitoring' } });
+  const storage = fakeStorage();
+
+  await seed(db, storage);
+
+  const { body } = await request(app).get('/roles');
+  expect(body[0].companyWork).toHaveLength(3);
+  expect(storage.stored).toEqual([]);
 });

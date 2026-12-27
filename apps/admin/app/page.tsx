@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
+import { CompanyWorkEditor } from './company-work';
 import { ContactLinksEditor } from './contact-links';
 import { PersonalProjectsEditor } from './personal-projects';
 import { ProfileEditor } from './profile-form';
@@ -63,6 +64,7 @@ export default function Home() {
           <ProfileEditor />
           <ContactLinksEditor />
           <RolesEditor />
+          <CompanyWorkEditor />
           <PersonalProjectsEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />
