@@ -145,12 +145,22 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   const technologies = page.getByRole('region', { name: 'Technologies' });
   const groups = page.getByRole('region', { name: 'Skill groups' });
 
-  const form = technologies.locator('form').last();
-  await form.getByLabel('Name').fill(name);
-  await form.getByLabel('Find an icon in Simple Icons').fill('svelte');
-  await form.getByRole('button', { name: 'Svelte', exact: true }).click();
-  await form.getByRole('button', { name: 'Add technology' }).click();
+  const dialog = page.getByRole('dialog');
   const added = technologies.getByRole('listitem', { name });
+  const add = technologies.getByRole('button', { name: 'Add technology' });
+
+  // * A name that an icon carries picks that icon without being asked.
+  await add.click();
+  await dialog.getByLabel('Name').fill('svelte');
+  await expect(
+    dialog.getByRole('button', { name: 'Svelte', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+
+  await dialog.getByLabel('Name').fill(name);
+  await dialog.getByLabel('Icon', { exact: true }).fill('svelte');
+  await dialog.getByRole('button', { name: 'Svelte', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(added).toBeVisible();
 
   const newGroup = groups.locator('form').last();
@@ -167,14 +177,15 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   // * The strip repeats its row, so the loop has no seam.
   await expect(site.locator('.marquee').getByText(name)).toHaveCount(2);
 
-  await added.locator('summary').click();
+  await added.getByRole('button').click();
   await expect(
-    added.getByRole('button', { name: `Delete ${name}` })
+    dialog.getByRole('button', { name: `Delete ${name}` })
   ).toBeDisabled();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth
   );
   expect(overflow).toBeLessThanOrEqual(0);
+  await dialog.getByRole('button', { name: 'Close' }).click();
 
   await group.locator('summary').click();
   await group.getByRole('button', { name: `Delete ${groupName}` }).click();
@@ -182,7 +193,8 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   await question.getByRole('button', { name: 'Delete' }).click();
   await expect(group).toBeHidden();
 
-  await added.getByRole('button', { name: `Delete ${name}` }).click();
+  await added.getByRole('button').click();
+  await dialog.getByRole('button', { name: `Delete ${name}` }).click();
   await question.getByRole('button', { name: 'Delete' }).click();
   await expect(added).toBeHidden();
   await site.reload();
