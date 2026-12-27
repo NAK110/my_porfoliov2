@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { getProfile, saveProfile } from '@/lib/api';
 import { fieldErrorsOf, SaveResult, useSave } from './save';
 import { ProfileFiles } from './profile-files';
+import { PageSection } from './page-section';
 
 // * A Record, so that a field added to the schema cannot be left off the form.
 const fields: Record<
@@ -36,13 +37,7 @@ export function ProfileEditor() {
   });
 
   return (
-    <section
-      aria-labelledby="profile-title"
-      className="flex w-full flex-col gap-4"
-    >
-      <h2 id="profile-title" className="font-medium">
-        Profile
-      </h2>
+    <PageSection title="Profile">
       {profile.isPending && <p className="text-muted-foreground">Loading…</p>}
       {profile.isError && (
         <p role="alert">
@@ -55,7 +50,7 @@ export function ProfileEditor() {
           <ProfileForm initial={profileEditSchema.parse(profile.data)} />
         </>
       )}
-    </section>
+    </PageSection>
   );
 }
 

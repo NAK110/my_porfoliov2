@@ -2,15 +2,16 @@
 
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { swapped, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
-import { MonthPicker } from './month-picker';
-import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { touch } from '@/lib/utils';
+import { EditorDialog, useEditorDialog } from './editor-dialog';
+import { EntryTable } from './entry-table';
+import { monthLabel, MonthPicker } from './month-picker';
+import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
+import { PageSection } from './page-section';
 
 // * Education and Achievements differ only in their fields, so one editor serves both.
 type Values = { title: string; hidden: boolean };
@@ -36,7 +37,6 @@ export type Kind<
   fields: Field<Edit>[];
   blank: Edit;
   valuesOf: (entry: Entry) => Edit;
-  parse: (value: Edit) => Edit;
   get: () => Promise<Entry[]>;
   add: (value: Edit) => Promise<Result>;
   save: (id: number, value: Edit) => Promise<Result>;
@@ -53,7 +53,7 @@ function useEntryChange<
 >(
   kind: Kind<Edit, Entry, Result>,
   change: (value: Value) => Promise<Result>,
-  after?: () => void
+  after?: (saved: Result) => void
 ) {
   return useListChange(kind.id, kind.list, change, after);
 }
@@ -72,19 +72,24 @@ export function DatedEntries<
   // * Held here, because a deleted Entry's row is gone before the result can be shown.
   const remove = useEntryChange(kind, kind.remove);
 
-  function move(from: number, to: number) {
-    const ids = entries.data!.map(item => item.id);
-    reorder.mutate(swapped(ids, from, to));
-  }
+  const dialog = useEditorDialog<Result>();
+  const chosen = entries.data?.find(entry => entry.id === dialog.open);
 
   return (
-    <section
-      aria-labelledby={`${kind.id}-title`}
-      className="flex w-full flex-col gap-4 border-t pt-4"
+    <PageSection
+      title={kind.title}
+      action={
+        <Button
+          type="button"
+          size="lg"
+          className={touch}
+          disabled={!entries.data}
+          onClick={() => dialog.show('new')}
+        >
+          Add {kind.noun}
+        </Button>
+      }
     >
-      <h2 id={`${kind.id}-title`} className="font-medium">
-        {kind.title}
-      </h2>
       {entries.isPending && <p className="text-muted-foreground">Loading…</p>}
       {entries.isError && (
         <p role="alert">
@@ -92,60 +97,47 @@ export function DatedEntries<
         </p>
       )}
       {entries.data && (
-        <>
-          <ul className="flex flex-col">
-            {entries.data.map((entry, index) => (
-              <li key={entry.id} aria-label={entry.title}>
-                <details>
-                  <summary className="cursor-pointer py-1 pointer-coarse:py-3">
-                    {entry.title}
-                    {entry.hidden && ' (hidden)'}
-                  </summary>
-                  <div className="py-3">
-                    <ExistingEntry kind={kind} entry={entry}>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        className={touch}
-                        aria-label={`Move ${entry.title} up`}
-                        disabled={index === 0 || reorder.isPending}
-                        onClick={() => move(index, index - 1)}
-                      >
-                        Up
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        className={touch}
-                        aria-label={`Move ${entry.title} down`}
-                        disabled={
-                          index === entries.data.length - 1 || reorder.isPending
-                        }
-                        onClick={() => move(index, index + 1)}
-                      >
-                        Down
-                      </Button>
-                      <ConfirmDelete
-                        name={entry.title}
-                        title={`Delete ${entry.title}?`}
-                        onDelete={() => remove.mutate(entry.id)}
-                        disabled={remove.isPending}
-                      />
-                    </ExistingEntry>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <SaveResult save={reorder} />
-          <SaveResult save={remove} />
-          <h3 className="text-sm font-medium">New {kind.noun}</h3>
-          <NewEntry kind={kind} />
-        </>
+        <EntryTable
+          entries={inOrder(entries.data, ({ id }) => id, reorder)}
+          nameOf={entry => entry.title}
+          columns={kind.fields
+            .filter(({ name }) => name !== 'title' && name !== 'url')
+            .map(({ name, label, type }) => ({
+              label,
+              cell: (entry: Entry) => {
+                const value = kind.valuesOf(entry)[name] as string;
+                return type === 'date' ? monthLabel(value) : value;
+              },
+            }))}
+          edit={entry => () => dialog.show(entry.id)}
+          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          remove={{
+            title: entry => `Delete ${entry.title}?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+          }}
+        />
       )}
-    </section>
+      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={reorder} />
+      <SaveResult save={remove} />
+      <EditorDialog
+        open={dialog.open === 'new' || chosen !== undefined}
+        title={chosen ? `Edit ${chosen.title}` : `New ${kind.noun}`}
+        onClose={dialog.close}
+      >
+        {chosen ? (
+          <ExistingEntry
+            key={chosen.id}
+            kind={kind}
+            entry={chosen}
+            onSaved={dialog.finish}
+          />
+        ) : (
+          <NewEntry kind={kind} onSaved={dialog.finish} />
+        )}
+      </EditorDialog>
+    </PageSection>
   );
 }
 
@@ -156,14 +148,16 @@ function ExistingEntry<
 >({
   kind,
   entry,
-  children,
+  onSaved,
 }: {
   kind: Kind<Edit, Entry, Result>;
   entry: Entry;
-  children: React.ReactNode;
+  onSaved: (saved: Result) => void;
 }) {
-  const save = useEntryChange(kind, (value: Edit) =>
-    kind.save(entry.id, value)
+  const save = useEntryChange(
+    kind,
+    (value: Edit) => kind.save(entry.id, value),
+    onSaved
   );
   return (
     <EntryForm
@@ -172,9 +166,7 @@ function ExistingEntry<
       initial={kind.valuesOf(entry)}
       save={save}
       submitLabel="Save"
-    >
-      {children}
-    </EntryForm>
+    />
   );
 }
 
@@ -182,20 +174,21 @@ function NewEntry<
   Edit extends Values,
   Entry extends { id: number; title: string },
   Result extends Saved,
->({ kind }: { kind: Kind<Edit, Entry, Result> }) {
-  // * Remounted after each add, which empties the form and keeps the message.
-  const [added, setAdded] = useState(0);
-  const add = useEntryChange(kind, kind.add, () =>
-    setAdded(count => count + 1)
-  );
+>({
+  kind,
+  onSaved,
+}: {
+  kind: Kind<Edit, Entry, Result>;
+  onSaved: (saved: Result) => void;
+}) {
+  const add = useEntryChange(kind, kind.add, onSaved);
   return (
     <EntryForm
-      key={added}
       kind={kind}
       id={`new-${kind.id}`}
       initial={kind.blank}
       save={add}
-      submitLabel={`Add ${kind.noun}`}
+      submitLabel="Add"
     />
   );
 }
@@ -210,23 +203,19 @@ function EntryForm<
   initial,
   save,
   submitLabel,
-  children,
 }: {
   kind: Kind<Edit, Entry, Result>;
   id: string;
   initial: Edit;
   save: ReturnType<typeof useEntryChange<Edit, Entry, Result, Edit>>;
   submitLabel: string;
-  children?: React.ReactNode;
 }) {
   // * Kept in one object, so the field names need no deep types from the form library.
   const form = useForm({
     defaultValues: { entry: initial as Values },
-    onSubmit: ({ value }) =>
-      save.mutate(value.entry as Edit, {
-        // * Shows the values as stored, which the API has trimmed.
-        onSuccess: () => form.reset({ entry: kind.parse(value.entry as Edit) }),
-      }),
+    onSubmit: ({ value }) => {
+      save.mutate(value.entry as Edit);
+    },
     listeners: { onChange: () => save.reset() },
   });
   const errors = fieldErrorsOf(save.error);
@@ -309,17 +298,14 @@ function EntryForm<
           .filter(({ name }) => errors[name])
           .map(({ label }) => label)}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          className={touch}
-          disabled={save.isPending}
-        >
-          {save.isPending ? 'Saving…' : submitLabel}
-        </Button>
-        {children}
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className={touch}
+        disabled={save.isPending}
+      >
+        {save.isPending ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   );
 }

@@ -23,6 +23,129 @@ async function signIn(page: Page) {
   expect(status).toBe(200);
 }
 
+async function expectNoOverflow(page: Page) {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+const saved = 'Saved. The public site is up to date.';
+
+// * The names of a table's rows, in order.
+const rows = (scope: Locator) => scope.locator('tbody > tr');
+
+// * Waits for each announcement before the next key.
+async function moveUp(page: Page, scope: Locator, name: string) {
+  await scope.getByRole('button', { name: `Reorder ${name}` }).focus();
+  await page.keyboard.press('Space');
+  const place = page.getByText(new RegExp(`^${name} is at position`));
+  await expect(place).toBeAttached();
+  const from = Number((await place.textContent())!.match(/position (\d+)/)![1]);
+  // ! The sensor ignores keys for a moment after the announcement, so the arrow is pressed again.
+  await expect(async () => {
+    if (!(await place.textContent())!.includes(`position ${from - 1} of`)) {
+      await page.keyboard.press('ArrowUp');
+    }
+    await expect(place).toContainText(`position ${from - 1} of`, {
+      timeout: 500,
+    });
+  }).toPass();
+  await page.keyboard.press('Space');
+  await expect(page.getByText(`${name} dropped at position`)).toBeAttached();
+}
+
+async function confirmDelete(page: Page, row: Locator, name: string) {
+  await row.getByRole('button', { name: `Delete ${name}` }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(row).toBeHidden();
+}
+
+// * The sidebar is a drawer on a phone, so it is opened before a page is chosen.
+async function choose(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await page.getByRole('dialog').getByRole('link', { name }).click();
+  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+}
+
+const pages = [
+  ['Profile', '/profile'],
+  ['Contact links', '/contact-links'],
+  ['Sections', '/sections'],
+  ['Roles', '/roles'],
+  ['Personal projects', '/personal-projects'],
+  ['Technologies', '/technologies'],
+  ['Skill groups', '/skill-groups'],
+  ['Education', '/education'],
+  ['Achievements', '/achievements'],
+] as const;
+
+test('every page in the sidebar has its own address', async ({ page }) => {
+  await signIn(page);
+  await page.goto(portalUrl);
+  await expect(page).toHaveURL(`${portalUrl}/profile`);
+
+  for (const [name, path] of pages) {
+    await choose(page, name);
+    await expect(page).toHaveURL(`${portalUrl}${path}`);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    await expectNoOverflow(page);
+  }
+});
+
+test('the Portal is dark until the Owner chooses light', async ({ page }) => {
+  await signIn(page);
+  await page.goto(portalUrl);
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\bdark\b/);
+
+  await page.getByRole('button', { name: 'Toggle theme' }).click();
+  await expect(html).toHaveClass(/\blight\b/);
+  await page.reload();
+  await expect(html).toHaveClass(/\blight\b/);
+});
+
+test('signing out leads to a sign-in page with only GitHub', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(portalUrl);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+
+  await expect(page).toHaveURL(`${portalUrl}/sign-in`);
+  await expect(page.getByText('Kosal Vathanak')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Sign in with GitHub' })
+  ).toBeVisible();
+  await expect(page.getByRole('button')).toHaveCount(1);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expectNoOverflow(page);
+
+  await page.goto(`${portalUrl}/sign-in?error=account_not_allowed`);
+  await expect(
+    page.getByText('That GitHub account is not allowed.')
+  ).toBeVisible();
+});
+
+test('an ended session sends the Owner to sign in', async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  await page.goto(portalUrl);
+  await expect(page.getByLabel('Headline')).toBeVisible();
+
+  await context.clearCookies();
+  // * A page whose content has not been fetched yet.
+  await choose(page, 'Achievements').catch(() => {});
+  await expect(page).toHaveURL(`${portalUrl}/sign-in`);
+});
+
 test('the Owner edits the Profile and sees the change on the site', async ({
   page,
   context,
@@ -94,36 +217,39 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   const label = `Blog ${Date.now()}`;
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/contact-links`);
   const links = page.getByRole('region', { name: 'Contact links' });
-  const added = links.getByRole('listitem', { name: label });
-  const form = links.locator('form').last();
+  const dialog = page.getByRole('dialog');
+  const added = links.getByRole('row', { name: label });
 
-  await form.getByLabel('Label').fill(label);
-  await form.getByLabel('Address').fill('https://github.com/example');
-  await form.getByRole('button', { name: 'Add link' }).click();
+  await links.getByRole('button', { name: 'Add link' }).click();
+  await dialog.getByLabel('Label').fill(label);
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog.getByText('Not saved. Check: Address.')).toBeVisible();
+  await dialog.getByLabel('Address').fill('https://github.com/example');
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(added).toBeVisible();
-  await expect(form.getByLabel('Label')).toHaveValue('');
-  // * Typing after an add must not reset the form.
-  await form.getByLabel('Label').pressSequentially('Next');
-  await expect(form.getByLabel('Label')).toHaveValue('Next');
+  await expect(page.getByText(saved)).toBeVisible();
 
-  await links.getByRole('button', { name: `Move ${label} up` }).click();
-  await expect(links.getByRole('listitem').nth(2)).toHaveAccessibleName(label);
+  await moveUp(page, links, label);
+  await expect(rows(links).nth(2)).toHaveAccessibleName(label);
   await site.goto(siteUrl);
   const published = site.getByRole('link', { name: label });
   await expect(published).toBeVisible();
   // * The logo follows the address, whatever the label says.
   await expect(published.locator('svg.fill-current')).toBeVisible();
+  await page.reload();
+  await expect(rows(links).nth(2)).toHaveAccessibleName(label);
 
-  const hidden = added.getByRole('checkbox', { name: 'Hidden from visitors' });
-  await hidden.click();
-  await added.getByRole('button', { name: 'Save' }).click();
-  await expect(added.getByRole('status')).toHaveText(
-    'Saved. The public site is up to date.'
-  );
+  await links.getByRole('button', { name: `Edit ${label}` }).click();
+  await dialog.getByRole('checkbox', { name: 'Hidden from visitors' }).click();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(added.getByText('Hidden', { exact: true })).toBeVisible();
   await site.reload();
   await expect(site.getByRole('link', { name: label })).toBeHidden();
+  await expectNoOverflow(page);
 
   // * Cancelling keeps the link.
   const question = page.getByRole('alertdialog');
@@ -131,11 +257,42 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   await question.getByRole('button', { name: 'Cancel' }).click();
   await expect(question).toBeHidden();
   await expect(added).toBeVisible();
-  await links.getByRole('button', { name: `Delete ${label}` }).click();
-  await question.getByRole('button', { name: 'Delete' }).click();
-  await expect(added).toBeHidden();
+  await confirmDelete(page, added, label);
   await site.reload();
   await expect(site.getByRole('link', { name: label })).toBeHidden();
+});
+
+test('a row is dragged by its handle with a finger', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`${portalUrl}/sections`);
+  const sections = page.getByRole('region', { name: 'Sections' });
+  const items = sections.getByRole('listitem');
+  await expect(items.nth(3)).toHaveAccessibleName('Skills');
+  const from = (await sections
+    .getByRole('button', { name: 'Reorder Skills' })
+    .boundingBox())!;
+  const onto = (await items.nth(2).boundingBox())!;
+
+  const touch = await page.context().newCDPSession(page);
+  const at = (type: string, y?: number) =>
+    touch.send('Input.dispatchTouchEvent', {
+      type: type as 'touchStart',
+      touchPoints: y === undefined ? [] : [{ x: from.x + from.width / 2, y }],
+    });
+  const startY = from.y + from.height / 2;
+  const endY = onto.y + onto.height / 2;
+  await at('touchStart', startY);
+  for (let step = 1; step <= 10; step++) {
+    await at('touchMove', startY + ((endY - startY) * step) / 10);
+  }
+  await at('touchEnd');
+  await expect(items.nth(2)).toHaveAccessibleName('Skills');
+  await expect(sections.getByRole('status').last()).toHaveText(saved);
+
+  // * The other tests expect the Sections as they started.
+  await moveUp(page, sections, 'Personal projects');
+  await expect(items.nth(2)).toHaveAccessibleName('Personal projects');
+  await expect(sections.getByRole('status').last()).toHaveText(saved);
 });
 
 test('the Owner adds a technology and puts it in a skill group', async ({
@@ -147,16 +304,15 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   const groupName = `Extras ${stamp}`;
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/technologies`);
   const technologies = page.getByRole('region', { name: 'Technologies' });
   const groups = page.getByRole('region', { name: 'Skill groups' });
 
   const dialog = page.getByRole('dialog');
-  const added = technologies.getByRole('listitem', { name });
-  const add = technologies.getByRole('button', { name: 'Add technology' });
+  const added = technologies.getByRole('row', { name });
 
   // * A name that an icon carries picks that icon without being asked.
-  await add.click();
+  await technologies.getByRole('button', { name: 'Add technology' }).click();
   await dialog.getByLabel('Name').fill('svelte');
   await expect(
     dialog.getByRole('button', { name: 'Svelte', exact: true })
@@ -169,13 +325,19 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   await expect(dialog).toBeHidden();
   await expect(added).toBeVisible();
 
-  const newGroup = groups.locator('form').last();
-  await newGroup.getByLabel('Group name').fill(groupName);
-  await newGroup.getByRole('combobox', { name: 'Add a technology' }).click();
-  await page.getByRole('option', { name }).click();
-  await newGroup.getByRole('button', { name: 'Add group' }).click();
-  const group = groups.getByRole('listitem', { name: groupName, exact: true });
-  await expect(group).toBeVisible();
+  await choose(page, 'Skill groups');
+  await groups.getByRole('button', { name: 'Add skill group' }).click();
+  await dialog.getByLabel('Group name').fill(groupName);
+  for (const technology of ['BullMQ', name]) {
+    await dialog.getByRole('combobox', { name: 'Add a technology' }).click();
+    await page.getByRole('option', { name: technology }).click();
+  }
+  await moveUp(page, dialog, name);
+  await expect(dialog.getByRole('listitem').first()).toHaveAccessibleName(name);
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  const group = groups.getByRole('row', { name: groupName });
+  await expect(group).toContainText(`${name}, BullMQ`);
 
   await site.goto(siteUrl);
   const skills = site.locator('#skills');
@@ -183,26 +345,19 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   // * The strip repeats its row, so the loop has no seam.
   await expect(site.locator('.marquee').getByText(name)).toHaveCount(2);
 
-  await added.getByRole('button').click();
+  await choose(page, 'Technologies');
   await expect(
-    dialog.getByRole('button', { name: `Delete ${name}` })
+    added.getByRole('button', { name: `Delete ${name}` })
   ).toBeDisabled();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await added.getByRole('button', { name: `Edit ${name}` }).click();
+  await expect(dialog.getByText(`In ${groupName}.`)).toBeVisible();
+  await expectNoOverflow(page);
   await dialog.getByRole('button', { name: 'Close' }).click();
 
-  await group.locator('summary').click();
-  await group.getByRole('button', { name: `Delete ${groupName}` }).click();
-  const question = page.getByRole('alertdialog');
-  await question.getByRole('button', { name: 'Delete' }).click();
-  await expect(group).toBeHidden();
-
-  await added.getByRole('button').click();
-  await dialog.getByRole('button', { name: `Delete ${name}` }).click();
-  await question.getByRole('button', { name: 'Delete' }).click();
-  await expect(added).toBeHidden();
+  await choose(page, 'Skill groups');
+  await confirmDelete(page, group, groupName);
+  await choose(page, 'Technologies');
+  await confirmDelete(page, added, name);
   await site.reload();
   await expect(skills.getByText(groupName)).toBeHidden();
 });
@@ -230,31 +385,34 @@ test('the Owner manages Roles', async ({ page, context }) => {
   const title = `Architect ${stamp}`;
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/roles`);
   const roles = page.getByRole('region', { name: 'Roles' });
-  const form = roles.locator('form').last();
+  await roles.getByRole('link', { name: 'Add Role' }).click();
+  await expect(page).toHaveURL(`${portalUrl}/roles/new`);
 
-  await form.getByLabel('Organisation').fill(organisation);
-  await form.getByLabel('Title').fill('Engineer');
+  await page.getByLabel('Organisation').fill(organisation);
+  await page.getByLabel('Title').fill('Engineer');
   await pickMonth(
     page,
-    form.getByRole('button', { name: /^Start month/ }),
+    page.getByRole('button', { name: /^Start month/ }),
     'Mar',
     '2024'
   );
   await pickMonth(
     page,
-    form.getByRole('button', { name: /^End month/ }),
+    page.getByRole('button', { name: /^End month/ }),
     'May',
     '2025'
   );
-  await form.getByRole('button', { name: 'Clear End month' }).click();
-  await form.getByRole('button', { name: 'Add Role' }).click();
-  const added = roles.getByRole('listitem', { name: organisation });
-  await expect(added).toBeVisible();
+  await page.getByRole('button', { name: 'Clear End month' }).click();
+  await page.getByRole('button', { name: 'Add Role' }).click();
 
-  await added.locator('summary').click();
-  await added.getByLabel('Logo').setInputFiles({
+  // * The new Role has its own address, where its logo is added.
+  await expect(page).toHaveURL(/\/roles\/\d+$/);
+  await expect(page.getByText(saved)).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Organisation')).toHaveValue(organisation);
+  await page.getByLabel('Logo').setInputFiles({
     name: 'logo.png',
     mimeType: 'image/png',
     buffer: Buffer.from(
@@ -262,7 +420,7 @@ test('the Owner manages Roles', async ({ page, context }) => {
       'base64'
     ),
   });
-  await expect(added.getByRole('img', { name: 'Current logo' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Current logo' })).toBeVisible();
 
   await site.goto(siteUrl);
   const others = site.locator('#roles');
@@ -274,13 +432,11 @@ test('the Owner manages Roles', async ({ page, context }) => {
   await expect(others.getByText('Delightech')).toBeHidden();
 
   // * The structured data follows the first Role that has not ended.
-  const current = roles.getByRole('listitem', { name: 'Delightech' });
-  await current.locator('summary').click();
-  await current.getByLabel('Title').fill(title);
-  await current.getByRole('button', { name: 'Save' }).click();
-  await expect(current.getByRole('status').last()).toHaveText(
-    'Saved. The public site is up to date.'
-  );
+  await choose(page, 'Roles');
+  await roles.getByRole('link', { name: 'Edit Delightech' }).click();
+  await page.getByLabel('Title').fill(title);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(saved)).toBeVisible();
   await site.reload();
   await expect(
     employer.getByText(`${title}, Sep 2025 to present`)
@@ -292,18 +448,15 @@ test('the Owner manages Roles', async ({ page, context }) => {
     jobTitle: title,
     worksFor: { name: 'Delightech' },
   });
+  await expectNoOverflow(page);
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
+  await choose(page, 'Roles');
+  await expectNoOverflow(page);
+  await confirmDelete(
+    page,
+    roles.getByRole('row', { name: organisation }),
+    organisation
   );
-  expect(overflow).toBeLessThanOrEqual(0);
-
-  await added.getByRole('button', { name: `Delete ${organisation}` }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete' })
-    .click();
-  await expect(added).toBeHidden();
   await site.reload();
   await expect(others.getByText(organisation)).toBeHidden();
 });
@@ -312,22 +465,23 @@ test('the Owner manages a Personal project', async ({ page, context }) => {
   const name = `Compiler ${Date.now()}`;
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/personal-projects`);
   const projects = page.getByRole('region', { name: 'Personal projects' });
-  const form = projects.locator('form').last();
+  await projects.getByRole('link', { name: 'Add project' }).click();
+  await expect(page).toHaveURL(`${portalUrl}/personal-projects/new`);
 
-  await form.getByLabel('Name').fill(name);
-  await form.getByLabel('Summary').fill('Compiles things.');
+  await page.getByLabel('Name').fill(name);
+  await page.getByLabel('Summary').fill('Compiles things.');
   for (const [index, label] of ['Live', 'Code'].entries()) {
-    await form.getByRole('button', { name: 'Add link' }).click();
-    const link = form.getByRole('listitem', { name: `Link ${index + 1}` });
+    await page.getByRole('button', { name: 'Add link' }).click();
+    const link = page.getByRole('listitem', { name: `Link ${index + 1}` });
     await link.getByLabel('Label').fill(label);
     await link.getByLabel('Address').fill('https://compiler.example.com');
   }
-  await form.getByRole('button', { name: 'Move link 2 up' }).click();
-  await form.getByRole('button', { name: 'Add project' }).click();
-  const added = projects.getByRole('listitem', { name, exact: true });
-  await expect(added).toBeVisible();
+  await moveUp(page, page.locator('form'), 'link 2');
+  await page.getByRole('button', { name: 'Add project' }).click();
+  await expect(page).toHaveURL(/\/personal-projects\/\d+$/);
+  await expect(page.getByText(saved)).toBeVisible();
 
   await site.goto(siteUrl);
   const section = site.locator('#projects');
@@ -336,31 +490,24 @@ test('the Owner manages a Personal project', async ({ page, context }) => {
     section.getByRole('link', { name: new RegExp(`^${name}: `) })
   ).toHaveText(['Code', 'Live']);
 
-  await added.locator('summary').click();
-  await added.getByRole('button', { name: `Move ${name} up` }).click();
-  await expect(
-    projects.locator(':scope > ul > li').nth(4)
-  ).toHaveAccessibleName(name);
+  await choose(page, 'Personal projects');
+  const added = projects.getByRole('row', { name });
+  await moveUp(page, projects, name);
+  await expect(rows(projects).nth(4)).toHaveAccessibleName(name);
 
-  await added.getByRole('button', { name: 'Remove link 1' }).click();
-  await added.getByRole('checkbox', { name: 'Hidden from visitors' }).click();
-  await added.getByRole('button', { name: 'Save' }).click();
-  await expect(added.getByRole('status')).toHaveText(
-    'Saved. The public site is up to date.'
-  );
+  await projects.getByRole('link', { name: `Edit ${name}` }).click();
+  await page.getByRole('button', { name: 'Remove link 1' }).click();
+  await page.getByRole('checkbox', { name: 'Hidden from visitors' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(saved)).toBeVisible();
   await site.reload();
   await expect(section.getByText(name)).toBeHidden();
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expectNoOverflow(page);
 
-  await added.getByRole('button', { name: `Delete ${name}` }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete' })
-    .click();
-  await expect(added).toBeHidden();
+  await choose(page, 'Personal projects');
+  await expect(added.getByText('Hidden', { exact: true })).toBeVisible();
+  await expectNoOverflow(page);
+  await confirmDelete(page, added, name);
 });
 
 test('the Owner manages Education and Achievements', async ({
@@ -372,40 +519,43 @@ test('the Owner manages Education and Achievements', async ({
   const prize = `Prize ${stamp}`;
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/education`);
+  const dialog = page.getByRole('dialog').filter({ hasText: 'Title' });
+  const calendar = page.locator('[data-slot="calendar"]');
 
   const education = page.getByRole('region', { name: 'Education' });
-  const newEducation = education.locator('form').last();
-  await newEducation.getByLabel('Title').fill(degree);
-  await newEducation.getByLabel('Institution').fill('Night School');
+  await education.getByRole('button', { name: 'Add Education' }).click();
+  await dialog.getByLabel('Title').fill(degree);
+  await dialog.getByLabel('Institution').fill('Night School');
   // * A year without a month, taken from the year on display.
-  await newEducation.getByRole('button', { name: /^Start/ }).click();
-  const calendar = page.locator('[data-slot="calendar"]');
+  await dialog.getByRole('button', { name: /^Start/ }).click();
   await calendar.getByRole('combobox', { name: /year/i }).selectOption('2019');
   await page.getByRole('button', { name: 'Use 2019 without a month' }).click();
   await expect(calendar).toBeHidden();
   await pickMonth(
     page,
-    newEducation.getByRole('button', { name: /^End/ }),
+    dialog.getByRole('button', { name: /^End/ }),
     'May',
     '2021'
   );
-  await newEducation.getByRole('button', { name: 'Add Education' }).click();
-  const addedDegree = education.getByRole('listitem', { name: degree });
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  const addedDegree = education.getByRole('row', { name: degree });
   await expect(addedDegree).toBeVisible();
+  await expectNoOverflow(page);
 
+  await choose(page, 'Achievements');
   const achievements = page.getByRole('region', { name: 'Achievements' });
-  const newAchievement = achievements.locator('form').last();
-  await newAchievement.getByLabel('Title').fill(prize);
-  await newAchievement.getByLabel('Organisation').fill('Royal Society');
+  await achievements.getByRole('button', { name: 'Add Achievement' }).click();
+  await dialog.getByLabel('Title').fill(prize);
+  await dialog.getByLabel('Organisation').fill('Royal Society');
   await pickMonth(
     page,
-    newAchievement.getByRole('button', { name: /^Date/ }),
+    dialog.getByRole('button', { name: /^Date/ }),
     'Jun',
     '2023'
   );
-  await newAchievement.getByRole('button', { name: 'Add Achievement' }).click();
-  const addedPrize = achievements.getByRole('listitem', { name: prize });
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  const addedPrize = achievements.getByRole('row', { name: prize });
   await expect(addedPrize).toBeVisible();
 
   await site.goto(siteUrl);
@@ -417,19 +567,11 @@ test('the Owner manages Education and Achievements', async ({
   await expect(
     site.locator('#achievements').getByText('Jun 2023')
   ).toBeVisible();
+  await expectNoOverflow(page);
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-
-  const question = page.getByRole('alertdialog');
-  for (const added of [addedDegree, addedPrize]) {
-    await added.locator('summary').click();
-    await added.getByRole('button', { name: /^Delete/ }).click();
-    await question.getByRole('button', { name: 'Delete' }).click();
-    await expect(added).toBeHidden();
-  }
+  await confirmDelete(page, addedPrize, prize);
+  await choose(page, 'Education');
+  await confirmDelete(page, addedDegree, degree);
   await site.reload();
   await expect(site.getByText(degree)).toBeHidden();
   await expect(site.getByText(prize)).toBeHidden();
@@ -452,44 +594,42 @@ test('the Owner manages Company work', async ({ page, context }) => {
   await expect(employer.getByText('Loan origination system')).toBeVisible();
 
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/roles`);
+  await page.getByRole('link', { name: 'Edit Delightech' }).click();
+  await expect(page).toHaveURL(/\/roles\/\d+$/);
+  const rolePage = page.url();
   const section = page.getByRole('region', { name: 'Company work' });
-  const role = section.getByRole('group', { name: 'Delightech Company work' });
 
-  await role.getByText('New Company work').click();
-  const form = role.locator('form').last();
-  await expect(form.getByText('Everything here is public.')).toBeVisible();
-  await form.getByLabel('Name', { exact: true }).fill(name);
-  await form.getByLabel('Summary').fill('Weaves patterns.');
-  await form.getByRole('button', { name: 'Add point' }).click();
-  await form.getByLabel('Label', { exact: true }).fill('Cards');
-  await form.getByLabel('Text', { exact: true }).fill('Reads punched cards.');
-  await form.getByRole('combobox', { name: 'Add a technology' }).click();
+  await section.getByRole('link', { name: 'Add Company work' }).click();
+  await expect(page).toHaveURL(`${rolePage}/company-work/new`);
+  await expect(page.getByText('Everything here is public.')).toBeVisible();
+  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Summary').fill('Weaves patterns.');
+  await page.getByRole('button', { name: 'Add point' }).click();
+  await page.getByLabel('Label', { exact: true }).fill('Cards');
+  await page.getByLabel('Text', { exact: true }).fill('Reads punched cards.');
+  await page.getByRole('combobox', { name: 'Add a technology' }).click();
   await page.getByRole('option', { name: 'BullMQ' }).click();
-  await form.getByRole('button', { name: 'Add Company work' }).click();
-  const added = role.getByRole('listitem', { name, exact: true });
-  await expect(added).toBeVisible();
+  await page.getByRole('button', { name: 'Add Company work' }).click();
 
-  await added.locator('summary').click();
-  await added.getByRole('button', { name: `Move ${name} up` }).click();
-  await expect(role.locator('details > summary').nth(3)).toHaveText(name);
+  await expect(page).toHaveURL(/\/company-work\/\d+$/);
+  await expect(page.getByText(saved)).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
+  await expectNoOverflow(page);
+
+  await page.goto(rolePage);
+  const added = section.getByRole('row', { name });
+  await moveUp(page, section, name);
+  await expect(rows(section).nth(3)).toHaveAccessibleName(name);
   await site.reload();
   await expect(employer.getByText('Reads punched cards.')).toBeVisible();
   await expect(employer.getByRole('heading', { level: 3 }).nth(3)).toHaveText(
     name
   );
+  await expectNoOverflow(page);
 
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-
-  await added.getByRole('button', { name: `Delete ${name}` }).click();
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Delete' })
-    .click();
-  await expect(added).toBeHidden();
+  await confirmDelete(page, added, name);
   await site.reload();
   await expect(employer.getByText(name)).toBeHidden();
 });
@@ -501,11 +641,10 @@ test('the Owner reorders and hides Sections', async ({
 }) => {
   const site = await context.newPage();
   await signIn(page);
-  await page.goto(portalUrl);
+  await page.goto(`${portalUrl}/sections`);
   const sections = page.getByRole('region', { name: 'Sections' });
   const skills = sections.getByRole('listitem', { name: 'Skills' });
   const headings = site.getByRole('heading', { level: 2 });
-  const saved = 'Saved. The public site is up to date.';
 
   await site.goto(siteUrl);
   await expect(headings).toHaveText([
@@ -517,7 +656,7 @@ test('the Owner reorders and hides Sections', async ({
     'Achievements',
   ]);
 
-  await sections.getByRole('button', { name: 'Move Skills up' }).click();
+  await moveUp(page, sections, 'Skills');
   await expect(sections.getByRole('listitem').nth(2)).toHaveAccessibleName(
     'Skills'
   );
@@ -555,17 +694,14 @@ test('the Owner reorders and hides Sections', async ({
   await expect(site.locator('#skills')).toHaveCount(0);
   await expect(site.locator('.marquee')).toBeVisible();
   expect(await (await request.get(`${apiUrl}/skills`)).json()).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expectNoOverflow(page);
 
   // * The other tests expect the Sections as they started.
   await hidden.click();
   await expect(hidden).not.toBeChecked();
-  await sections.getByRole('button', { name: 'Move Skills down' }).click();
-  await expect(sections.getByRole('listitem').nth(3)).toHaveAccessibleName(
-    'Skills'
+  await moveUp(page, sections, 'Personal projects');
+  await expect(sections.getByRole('listitem').nth(2)).toHaveAccessibleName(
+    'Personal projects'
   );
   await site.reload();
   await expect(headings).toHaveText([
@@ -583,7 +719,8 @@ test('the Owner downloads all content as one file', async ({ page }) => {
   await page.goto(portalUrl);
 
   const download = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Download all content' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Download all content' }).click();
   const file = await download;
 
   expect(file.suggestedFilename()).toBe('portfolio-content.json');

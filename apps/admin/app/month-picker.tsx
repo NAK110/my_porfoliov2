@@ -20,6 +20,16 @@ function dateOf(month: string) {
 const monthOf = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 
+// * A stored month or year as the Owner reads it. An empty string stays empty.
+export function monthLabel(value: string) {
+  return value.length > 4
+    ? dateOf(value).toLocaleDateString('en-US', {
+        month: 'short',
+        year: 'numeric',
+      })
+    : value;
+}
+
 const earliest = new Date(2000, 0);
 const latest = new Date(new Date().getFullYear() + 1, 11);
 
@@ -70,12 +80,7 @@ export function MonthPicker({
               />
             }
           >
-            {selected
-              ? selected.toLocaleDateString('en-US', {
-                  month: 'short',
-                  year: 'numeric',
-                })
-              : value || (allowYear ? 'Pick a date' : 'Pick a month')}
+            {monthLabel(value) || (allowYear ? 'Pick a date' : 'Pick a month')}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar

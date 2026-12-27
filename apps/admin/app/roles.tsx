@@ -8,8 +8,9 @@ import {
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,10 +24,14 @@ import {
   saveRole,
   uploadRoleLogo,
 } from '@/lib/api';
-import { swapped, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
-import { MonthPicker } from './month-picker';
-import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { cn, touch } from '@/lib/utils';
+import { newestId, useAdded, useOpenAdded, type Added } from './added';
+import { CompanyWorkList } from './company-work';
+import { EntryPending } from './entry-page';
+import { EntryTable } from './entry-table';
+import { monthLabel, MonthPicker } from './month-picker';
+import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
+import { PageSection } from './page-section';
 
 type Saved = Awaited<ReturnType<typeof addRole>>;
 
@@ -63,7 +68,6 @@ export function RolesEditor() {
     staleTime: Infinity,
   });
   const reorder = useRoleChange(orderRoles);
-  // * Held here, because a deleted Role's row is gone before the result can be shown.
   const queryClient = useQueryClient();
   const remove = useRoleChange(deleteRole, () => {
     // * A deleted Role takes its Company work, and that work's list of technologies, along.
@@ -71,64 +75,88 @@ export function RolesEditor() {
     void queryClient.invalidateQueries({ queryKey: ['technologies'] });
   });
 
-  function move(from: number, to: number) {
-    const ids = roles.data!.map(item => item.id);
-    reorder.mutate(swapped(ids, from, to));
-  }
-
   return (
-    <section
-      aria-labelledby="roles-title"
-      className="flex w-full flex-col gap-4 border-t pt-4"
+    <PageSection
+      title="Roles"
+      description="The first Role without an end month is your current one."
+      action={
+        <Link
+          href="/roles/new"
+          className={cn(buttonVariants({ size: 'lg' }), touch)}
+        >
+          Add Role
+        </Link>
+      }
     >
-      <h2 id="roles-title" className="font-medium">
-        Roles
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        The first Role without an end month is your current one.
-      </p>
       {roles.isPending && <p className="text-muted-foreground">Loading…</p>}
       {roles.isError && (
         <p role="alert">The Roles could not be loaded. Reload to try again.</p>
       )}
       {roles.data && (
-        <>
-          <ul className="flex flex-col">
-            {roles.data.map((role, index) => (
-              <li key={role.id} aria-label={role.organisation}>
-                <details>
-                  <summary className="cursor-pointer py-1 pointer-coarse:py-3">
-                    {role.organisation}
-                    {role.hidden && ' (hidden)'}
-                  </summary>
-                  <div className="flex flex-col gap-4 py-3">
-                    <Logo role={role} />
-                    <ExistingRole
-                      role={role}
-                      onUp={
-                        index > 0 ? () => move(index, index - 1) : undefined
-                      }
-                      onDown={
-                        index < roles.data.length - 1
-                          ? () => move(index, index + 1)
-                          : undefined
-                      }
-                      moving={reorder.isPending}
-                      onDelete={() => remove.mutate(role.id)}
-                      deleting={remove.isPending}
-                    />
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <SaveResult save={reorder} />
-          <SaveResult save={remove} />
-          <h3 className="text-sm font-medium">New Role</h3>
-          <NewRole />
-        </>
+        <EntryTable
+          entries={inOrder(roles.data, ({ id }) => id, reorder)}
+          nameOf={role => role.organisation}
+          columns={[
+            { label: 'Title', cell: role => role.title },
+            {
+              label: 'Dates',
+              cell: role =>
+                `${monthLabel(role.startMonth)} to ${monthLabel(role.endMonth ?? '') || 'present'}`,
+            },
+          ]}
+          edit={role => `/roles/${role.id}`}
+          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          remove={{
+            title: role => `Delete the Role at ${role.organisation}?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+          }}
+        />
       )}
-    </section>
+      <SaveResult save={reorder} />
+      <SaveResult save={remove} />
+    </PageSection>
+  );
+}
+
+const back = { href: '/roles', label: 'Roles' };
+
+export function NewRolePage() {
+  const openAdded = useOpenAdded();
+  const add = useRoleChange(addRole, saved =>
+    openAdded(`/roles/${newestId(saved.roles)}`, saved)
+  );
+
+  return (
+    <PageSection title="New Role" back={back}>
+      <RoleForm
+        id="new-role"
+        initial={blank}
+        save={add}
+        submitLabel="Add Role"
+      />
+    </PageSection>
+  );
+}
+
+export function RolePage({ id }: { id: number }) {
+  const roles = useQuery({
+    queryKey: ['roles'],
+    queryFn: getRoles,
+    staleTime: Infinity,
+  });
+  const role = roles.data?.find(role => role.id === id);
+
+  if (!role) {
+    return <EntryPending noun="Role" back={back} queries={[roles]} />;
+  }
+
+  return (
+    <PageSection title={role.organisation} back={back}>
+      <Logo role={role} />
+      <ExistingRole role={role} />
+      <CompanyWorkList role={role} />
+    </PageSection>
   );
 }
 
@@ -204,22 +232,9 @@ function Logo({ role }: { role: OwnerRole }) {
   );
 }
 
-function ExistingRole({
-  role,
-  onUp,
-  onDown,
-  moving,
-  onDelete,
-  deleting,
-}: {
-  role: OwnerRole;
-  onUp?: () => void;
-  onDown?: () => void;
-  moving: boolean;
-  onDelete: () => void;
-  deleting: boolean;
-}) {
+function ExistingRole({ role }: { role: OwnerRole }) {
   const save = useRoleChange((value: RoleEdit) => saveRole(role.id, value));
+  const { added, clear } = useAdded(`/roles/${role.id}`);
   return (
     <RoleForm
       id={`role-${role.id}`}
@@ -234,50 +249,8 @@ function ExistingRole({
       }}
       save={save}
       submitLabel="Save"
-    >
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${role.organisation} up`}
-        disabled={!onUp || moving}
-        onClick={onUp}
-      >
-        Up
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${role.organisation} down`}
-        disabled={!onDown || moving}
-        onClick={onDown}
-      >
-        Down
-      </Button>
-      <ConfirmDelete
-        name={role.organisation}
-        title={`Delete the Role at ${role.organisation}?`}
-        onDelete={onDelete}
-        disabled={deleting}
-      />
-    </RoleForm>
-  );
-}
-
-function NewRole() {
-  // * Remounted after each add, which empties the form and keeps the message.
-  const [added, setAdded] = useState(0);
-  const add = useRoleChange(addRole, () => setAdded(count => count + 1));
-  return (
-    <RoleForm
-      key={added}
-      id="new-role"
-      initial={blank}
-      save={add}
-      submitLabel="Add Role"
+      added={added}
+      onEdit={clear}
     />
   );
 }
@@ -287,13 +260,15 @@ function RoleForm({
   initial,
   save,
   submitLabel,
-  children,
+  added,
+  onEdit,
 }: {
   id: string;
   initial: RoleEdit;
   save: ReturnType<typeof useRoleChange<RoleEdit>>;
   submitLabel: string;
-  children?: React.ReactNode;
+  added?: Added;
+  onEdit?: () => void;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -302,7 +277,12 @@ function RoleForm({
         // * Shows the values as stored, which the API has trimmed.
         onSuccess: () => form.reset(roleEditSchema.parse(value)),
       }),
-    listeners: { onChange: () => save.reset() },
+    listeners: {
+      onChange: () => {
+        save.reset();
+        onEdit?.();
+      },
+    },
   });
   const errors = fieldErrorsOf(save.error);
 
@@ -376,22 +356,19 @@ function RoleForm({
         </form.Field>
       </fieldset>
       <SaveResult
-        save={save}
+        save={{ error: save.error, data: save.data ?? added }}
         wrongLabels={fields
           .filter(({ name }) => errors[name])
           .map(({ label }) => label)}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          className={touch}
-          disabled={save.isPending}
-        >
-          {save.isPending ? 'Saving…' : submitLabel}
-        </Button>
-        {children}
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className={`self-start ${touch}`}
+        disabled={save.isPending}
+      >
+        {save.isPending ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   );
 }

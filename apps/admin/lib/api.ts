@@ -52,6 +52,10 @@ export class ApiError extends Error {
   }
 }
 
+export function sessionEnded(error: Error) {
+  return error instanceof ApiError && [401, 403].includes(error.status);
+}
+
 // * The cookie is only sent across origins when credentials are included.
 async function request(path: string, init?: RequestInit) {
   const response = await fetch(`${apiUrl}${path}`, {

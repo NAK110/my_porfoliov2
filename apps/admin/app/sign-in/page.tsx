@@ -6,16 +6,15 @@ export default async function SignInPage({
   const { error } = await searchParams;
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col items-start gap-4 px-6 py-12">
-      <h1 className="text-2xl font-semibold">Sign in to the Portal</h1>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error === 'account_not_allowed'
+    <main className="flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
+      <SignInForm
+        error={
+          error &&
+          (error === 'account_not_allowed'
             ? 'That GitHub account is not allowed. Choose a different account.'
-            : 'Sign-in did not finish. Try again.'}
-        </p>
-      )}
-      <SignInForm />
+            : 'Sign-in did not finish. Try again.')
+        }
+      />
     </main>
   );
 }

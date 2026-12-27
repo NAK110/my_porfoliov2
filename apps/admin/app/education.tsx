@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  educationEditSchema,
-  type EducationEdit,
-  type OwnerEducation,
-} from '@portfolio/contracts';
+import { type EducationEdit, type OwnerEducation } from '@portfolio/contracts';
 import {
   addEducation,
   deleteEducation,
@@ -45,7 +41,6 @@ const kind: Kind<
     endDate: entry.endDate ?? '',
     hidden: entry.hidden,
   }),
-  parse: value => educationEditSchema.parse(value),
   get: getEducation,
   add: addEducation,
   save: saveEducation,

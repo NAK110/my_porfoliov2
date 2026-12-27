@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  achievementEditSchema,
   type AchievementEdit,
   type OwnerAchievement,
 } from '@portfolio/contracts';
@@ -42,7 +41,6 @@ const kind: Kind<
     date: entry.date,
     hidden: entry.hidden,
   }),
-  parse: value => achievementEditSchema.parse(value),
   get: getAchievements,
   add: addAchievement,
   save: saveAchievement,

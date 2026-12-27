@@ -9,12 +9,6 @@ import { useForm, useStore } from '@tanstack/react-form';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -26,8 +20,10 @@ import {
   type TechnologyInput,
 } from '@/lib/api';
 import { cn, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
+import { EditorDialog, useEditorDialog } from './editor-dialog';
+import { EntryTable } from './entry-table';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { PageSection } from './page-section';
 
 type Saved = Awaited<ReturnType<typeof addTechnology>>;
 
@@ -52,43 +48,27 @@ export const useTechnologies = () =>
 
 export function TechnologiesEditor() {
   const technologies = useTechnologies();
-  // * The id of the technology in the dialog, or `new`.
-  const [open, setOpen] = useState<number | 'new'>();
-  const [saved, setSaved] = useState<Saved>();
-  // * Held here, because the dialog is closed before the result can be shown.
+  const dialog = useEditorDialog<Saved>();
   const remove = useTechnologyChange(deleteTechnology);
-  const chosen = technologies.data?.find(technology => technology.id === open);
-
-  function show(next: number | 'new') {
-    setSaved(undefined);
-    remove.reset();
-    setOpen(next);
-  }
-
-  function finish(result: Saved) {
-    setOpen(undefined);
-    setSaved(result);
-  }
+  const chosen = technologies.data?.find(
+    technology => technology.id === dialog.open
+  );
 
   return (
-    <section
-      aria-labelledby="technologies-title"
-      className="flex w-full flex-col gap-4 border-t pt-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="technologies-title" className="font-medium">
-          Technologies
-        </h2>
+    <PageSection
+      title="Technologies"
+      action={
         <Button
           type="button"
           size="lg"
           className={touch}
           disabled={!technologies.data}
-          onClick={() => show('new')}
+          onClick={() => dialog.show('new')}
         >
           Add technology
         </Button>
-      </div>
+      }
+    >
       {technologies.isPending && (
         <p className="text-muted-foreground">Loading…</p>
       )}
@@ -97,50 +77,47 @@ export function TechnologiesEditor() {
           The technologies could not be loaded. Reload to try again.
         </p>
       )}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {technologies.data?.map(technology => (
-          <li key={technology.id} aria-label={technology.name}>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className={cn('w-full justify-start', touch)}
-              onClick={() => show(technology.id)}
-            >
-              <IconPreview icon={technology.icon} />
-              <span className="truncate">{technology.name}</span>
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <SaveResult save={{ error: null, data: saved }} />
+      {technologies.data && (
+        <EntryTable
+          entries={technologies.data}
+          nameOf={technology => technology.name}
+          columns={[
+            {
+              label: 'Icon',
+              cell: technology => <IconPreview icon={technology.icon} />,
+            },
+            {
+              label: 'Used in',
+              cell: technology => technology.usedIn.join(', '),
+            },
+          ]}
+          edit={technology => () => dialog.show(technology.id)}
+          remove={{
+            title: technology => `Delete ${technology.name}?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+            blocked: technology => technology.usedIn.length > 0,
+          }}
+        />
+      )}
+      <SaveResult save={{ error: null, data: dialog.saved }} />
       <SaveResult save={remove} />
-      <Dialog
-        open={open === 'new' || chosen !== undefined}
-        onOpenChange={next => !next && setOpen(undefined)}
+      <EditorDialog
+        open={dialog.open === 'new' || chosen !== undefined}
+        title={chosen ? `Edit ${chosen.name}` : 'New technology'}
+        onClose={dialog.close}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {chosen ? `Edit ${chosen.name}` : 'New technology'}
-            </DialogTitle>
-          </DialogHeader>
-          {chosen ? (
-            <ExistingTechnology
-              key={chosen.id}
-              technology={chosen}
-              onSaved={finish}
-              onDelete={() => {
-                setOpen(undefined);
-                remove.mutate(chosen.id);
-              }}
-            />
-          ) : (
-            <NewTechnology onSaved={finish} />
-          )}
-        </DialogContent>
-      </Dialog>
-    </section>
+        {chosen ? (
+          <ExistingTechnology
+            key={chosen.id}
+            technology={chosen}
+            onSaved={dialog.finish}
+          />
+        ) : (
+          <NewTechnology onSaved={dialog.finish} />
+        )}
+      </EditorDialog>
+    </PageSection>
   );
 }
 
@@ -168,17 +145,14 @@ function IconPreview({ icon }: { icon: Icon }) {
 function ExistingTechnology({
   technology,
   onSaved,
-  onDelete,
 }: {
   technology: OwnerTechnology;
   onSaved: (saved: Saved) => void;
-  onDelete: () => void;
 }) {
   const save = useTechnologyChange(
     (value: TechnologyInput) => saveTechnology(technology.id, value),
     onSaved
   );
-  const used = technology.usedIn.length > 0;
   return (
     <TechnologyForm
       id={`technology-${technology.id}`}
@@ -186,13 +160,7 @@ function ExistingTechnology({
       save={save}
       submitLabel="Save"
     >
-      <ConfirmDelete
-        name={technology.name}
-        title={`Delete ${technology.name}?`}
-        onDelete={onDelete}
-        disabled={used}
-      />
-      {used && (
+      {technology.usedIn.length > 0 && (
         <p className="w-full text-sm text-muted-foreground">
           In {technology.usedIn.join(', ')}. Remove it there to delete it.
         </p>

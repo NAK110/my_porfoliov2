@@ -9,8 +9,8 @@ import {
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,13 +26,16 @@ import {
   addCompanyWork,
   deleteCompanyWork,
   getCompanyWork,
-  getRoles,
   orderCompanyWork,
   saveCompanyWork,
 } from '@/lib/api';
-import { swapped, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
-import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { cn, touch } from '@/lib/utils';
+import { newestId, useAdded, useOpenAdded, type Added } from './added';
+import { EntryPending } from './entry-page';
+import { EntryTable } from './entry-table';
+import { FormRows } from './form-rows';
+import { PageSection } from './page-section';
+import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 import { useTechnologies } from './technologies';
 
 type Saved = Awaited<ReturnType<typeof addCompanyWork>>;
@@ -54,26 +57,25 @@ function useCompanyWorkChange<Value>(
   );
 }
 
-export function CompanyWorkEditor() {
-  const roles = useQuery({
-    queryKey: ['roles'],
-    queryFn: getRoles,
-    staleTime: Infinity,
-  });
-  const list = useQuery({
+const useCompanyWork = () =>
+  useQuery({
     queryKey: ['company-work'],
     queryFn: getCompanyWork,
     staleTime: Infinity,
   });
-  const technologies = useTechnologies();
-  const reorder = useCompanyWorkChange(orderCompanyWork);
-  // * Held here, because deleted work's row is gone before the result can be shown.
-  const remove = useCompanyWorkChange(deleteCompanyWork);
 
-  // * One order covers every Role, so two neighbours of one Role swap places within it.
-  function swap(first: number, second: number) {
-    const ids = list.data!.map(({ id }) => id);
-    reorder.mutate(swapped(ids, ids.indexOf(first), ids.indexOf(second)));
+export function CompanyWorkList({ role }: { role: OwnerRole }) {
+  const list = useCompanyWork();
+  const reorder = useCompanyWorkChange(orderCompanyWork);
+  const remove = useCompanyWorkChange(deleteCompanyWork);
+  const all = inOrder(list.data ?? [], ({ id }) => id, reorder);
+
+  // * One order covers every Role, so this Role's work is rearranged within its own places.
+  function order(ids: number[]) {
+    const next = [...ids];
+    reorder.mutate(
+      all.map(work => (work.roleId === role.id ? next.shift()! : work.id))
+    );
   }
 
   return (
@@ -81,103 +83,129 @@ export function CompanyWorkEditor() {
       aria-labelledby="company-work-title"
       className="flex w-full flex-col gap-4 border-t pt-4"
     >
-      <h2 id="company-work-title" className="font-medium">
-        Company work
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="company-work-title" className="font-medium">
+          Company work
+        </h2>
+        <Link
+          href={`/roles/${role.id}/company-work/new`}
+          className={cn(buttonVariants({ size: 'lg' }), touch)}
+        >
+          Add Company work
+        </Link>
+      </div>
       <p className="text-sm text-muted-foreground">
         A Role with visible Company work is shown in full.
       </p>
-      {(roles.isPending || list.isPending) && (
-        <p className="text-muted-foreground">Loading…</p>
-      )}
-      {(roles.isError || list.isError || technologies.isError) && (
+      {list.isPending && <p className="text-muted-foreground">Loading…</p>}
+      {list.isError && (
         <p role="alert">
           The Company work could not be loaded. Reload to try again.
         </p>
       )}
-      {roles.data && list.data && technologies.data && (
-        <>
-          {roles.data.map(role => {
-            const own = list.data.filter(work => work.roleId === role.id);
-            return (
-              <div
-                key={role.id}
-                role="group"
-                aria-label={`${role.organisation} Company work`}
-                className="flex flex-col gap-2"
-              >
-                <h3 className="text-sm font-medium">
-                  {role.organisation}, {role.title}
-                </h3>
-                <ul className="flex flex-col">
-                  {own.map((work, index) => (
-                    <li key={work.id} aria-label={work.name}>
-                      <details>
-                        <summary className="cursor-pointer py-1 pointer-coarse:py-3">
-                          {work.name}
-                          {work.hidden && ' (hidden)'}
-                        </summary>
-                        <div className="py-3">
-                          <ExistingWork
-                            work={work}
-                            technologies={technologies.data}
-                            onUp={
-                              index > 0
-                                ? () => swap(work.id, own[index - 1]!.id)
-                                : undefined
-                            }
-                            onDown={
-                              index < own.length - 1
-                                ? () => swap(work.id, own[index + 1]!.id)
-                                : undefined
-                            }
-                            moving={reorder.isPending}
-                            onDelete={() => remove.mutate(work.id)}
-                            deleting={remove.isPending}
-                          />
-                        </div>
-                      </details>
-                    </li>
-                  ))}
-                </ul>
-                <details>
-                  <summary className="cursor-pointer py-1 text-sm pointer-coarse:py-3">
-                    New Company work
-                  </summary>
-                  <div className="py-3">
-                    <NewWork role={role} technologies={technologies.data} />
-                  </div>
-                </details>
-              </div>
-            );
-          })}
-          <SaveResult save={reorder} />
-          <SaveResult save={remove} />
-        </>
+      {list.data && (
+        <EntryTable
+          entries={all.filter(work => work.roleId === role.id)}
+          nameOf={work => work.name}
+          columns={[{ label: 'Summary', cell: work => work.summary }]}
+          edit={work => `/roles/${role.id}/company-work/${work.id}`}
+          order={{ onOrder: order, pending: reorder.isPending }}
+          remove={{
+            title: work => `Delete ${work.name}?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+          }}
+        />
       )}
+      <SaveResult save={reorder} />
+      <SaveResult save={remove} />
     </section>
+  );
+}
+
+const backTo = (role: number) => ({ href: `/roles/${role}`, label: 'Role' });
+
+export function NewCompanyWorkPage({ roleId }: { roleId: number }) {
+  const technologies = useTechnologies();
+  const openAdded = useOpenAdded();
+  const add = useCompanyWorkChange(addCompanyWork, saved =>
+    openAdded(
+      `/roles/${roleId}/company-work/${newestId(saved.companyWork)}`,
+      saved
+    )
+  );
+  const back = backTo(roleId);
+
+  if (!technologies.data) {
+    return (
+      <EntryPending noun="Company work" back={back} queries={[technologies]} />
+    );
+  }
+
+  return (
+    <PageSection title="New Company work" back={back}>
+      <WorkForm
+        id="new-work"
+        initial={{
+          roleId,
+          name: '',
+          summary: '',
+          points: [],
+          technologyIds: [],
+          links: [],
+          hidden: false,
+        }}
+        technologies={technologies.data}
+        save={add}
+        submitLabel="Add Company work"
+      />
+    </PageSection>
+  );
+}
+
+export function CompanyWorkPage({
+  roleId,
+  workId,
+}: {
+  roleId: number;
+  workId: number;
+}) {
+  const list = useCompanyWork();
+  const technologies = useTechnologies();
+  const work = list.data?.find(
+    work => work.id === workId && work.roleId === roleId
+  );
+  const back = backTo(roleId);
+
+  if (!work || !technologies.data) {
+    return (
+      <EntryPending
+        noun="Company work"
+        back={back}
+        queries={[list, technologies]}
+      />
+    );
+  }
+
+  return (
+    <PageSection title={work.name} back={back}>
+      <ExistingWork work={work} technologies={technologies.data} />
+    </PageSection>
   );
 }
 
 function ExistingWork({
   work,
   technologies,
-  onUp,
-  onDown,
-  moving,
-  onDelete,
-  deleting,
 }: {
   work: OwnerCompanyWork;
   technologies: OwnerTechnology[];
-  onUp?: () => void;
-  onDown?: () => void;
-  moving: boolean;
-  onDelete: () => void;
-  deleting: boolean;
 }) {
   const save = useCompanyWorkChange((value: CompanyWorkEdit) =>
     saveCompanyWork(work.id, value)
+  );
+  const { added, clear } = useAdded(
+    `/roles/${work.roleId}/company-work/${work.id}`
   );
   return (
     <WorkForm
@@ -187,67 +215,8 @@ function ExistingWork({
       technologies={technologies}
       save={save}
       submitLabel="Save"
-    >
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${work.name} up`}
-        disabled={!onUp || moving}
-        onClick={onUp}
-      >
-        Up
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${work.name} down`}
-        disabled={!onDown || moving}
-        onClick={onDown}
-      >
-        Down
-      </Button>
-      <ConfirmDelete
-        name={work.name}
-        title={`Delete ${work.name}?`}
-        onDelete={onDelete}
-        disabled={deleting}
-      />
-    </WorkForm>
-  );
-}
-
-function NewWork({
-  role,
-  technologies,
-}: {
-  role: OwnerRole;
-  technologies: OwnerTechnology[];
-}) {
-  // * Remounted after each add, which empties the form and keeps the message.
-  const [added, setAdded] = useState(0);
-  const add = useCompanyWorkChange(addCompanyWork, () =>
-    setAdded(count => count + 1)
-  );
-  return (
-    <WorkForm
-      key={added}
-      id={`new-work-${role.id}`}
-      initial={{
-        roleId: role.id,
-        name: '',
-        summary: '',
-        points: [],
-        technologyIds: [],
-        links: [],
-        hidden: false,
-      }}
-      technologies={technologies}
-      save={add}
-      submitLabel="Add Company work"
+      added={added}
+      onEdit={clear}
     />
   );
 }
@@ -260,14 +229,16 @@ function WorkForm({
   technologies,
   save,
   submitLabel,
-  children,
+  added,
+  onEdit,
 }: {
   id: string;
   initial: CompanyWorkEdit;
   technologies: OwnerTechnology[];
   save: ReturnType<typeof useCompanyWorkChange<CompanyWorkEdit>>;
   submitLabel: string;
-  children?: React.ReactNode;
+  added?: Added;
+  onEdit?: () => void;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -276,7 +247,12 @@ function WorkForm({
         // * Shows the values as stored, which the API has trimmed.
         onSuccess: () => form.reset(companyWorkEditSchema.parse(value)),
       }),
-    listeners: { onChange: () => save.reset() },
+    listeners: {
+      onChange: () => {
+        save.reset();
+        onEdit?.();
+      },
+    },
   });
   const errors: Errors = fieldErrorsOf(save.error);
   const wrong = (prefix: string) =>
@@ -332,13 +308,13 @@ function WorkForm({
               );
             return (
               <div className="flex flex-col gap-3">
-                <ol className="flex flex-col gap-3">
-                  {points.map((point, index) => (
-                    <li
-                      key={index}
-                      aria-label={`Point ${index + 1}`}
-                      className="flex flex-col gap-2 border-l pl-3"
-                    >
+                <FormRows
+                  noun="point"
+                  rows={points}
+                  onChange={field.handleChange}
+                >
+                  {(point, index) => (
+                    <>
                       <Text
                         id={`${id}-point-${index}-label`}
                         label="Label"
@@ -354,26 +330,16 @@ function WorkForm({
                         onChange={text => change(index, { text })}
                         error={errors[`points.${index}.text`]}
                       />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Label className="pointer-coarse:h-11">
-                          <Checkbox
-                            checked={point.hidden}
-                            onCheckedChange={hidden =>
-                              change(index, { hidden })
-                            }
-                          />
-                          Hidden
-                        </Label>
-                        <RowButtons
-                          name={`point ${index + 1}`}
-                          items={points}
-                          index={index}
-                          onChange={field.handleChange}
+                      <Label className="pointer-coarse:h-11">
+                        <Checkbox
+                          checked={point.hidden}
+                          onCheckedChange={hidden => change(index, { hidden })}
                         />
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                        Hidden
+                      </Label>
+                    </>
+                  )}
+                </FormRows>
                 <Button
                   type="button"
                   variant="outline"
@@ -466,13 +432,13 @@ function WorkForm({
               );
             return (
               <div className="flex flex-col gap-3">
-                <ol className="flex flex-col gap-3">
-                  {links.map((link, index) => (
-                    <li
-                      key={index}
-                      aria-label={`Link ${index + 1}`}
-                      className="flex flex-col gap-2 border-l pl-3"
-                    >
+                <FormRows
+                  noun="link"
+                  rows={links}
+                  onChange={field.handleChange}
+                >
+                  {(link, index) => (
+                    <>
                       <Text
                         id={`${id}-link-${index}-label`}
                         label="Link label"
@@ -487,17 +453,9 @@ function WorkForm({
                         onChange={url => change(index, { url })}
                         error={errors[`links.${index}.url`]}
                       />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <RowButtons
-                          name={`link ${index + 1}`}
-                          items={links}
-                          index={index}
-                          onChange={field.handleChange}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                    </>
+                  )}
+                </FormRows>
                 <Button
                   type="button"
                   variant="outline"
@@ -529,7 +487,7 @@ function WorkForm({
         <p className="text-sm text-destructive">{errors.roleId}</p>
       )}
       <SaveResult
-        save={save}
+        save={{ error: save.error, data: save.data ?? added }}
         wrongLabels={[
           ['name', 'Name'],
           ['summary', 'Summary'],
@@ -541,17 +499,14 @@ function WorkForm({
           .filter(([key]) => wrong(key!))
           .map(([, label]) => label!)}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          className={touch}
-          disabled={save.isPending}
-        >
-          {save.isPending ? 'Saving…' : submitLabel}
-        </Button>
-        {children}
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className={`self-start ${touch}`}
+        disabled={save.isPending}
+      >
+        {save.isPending ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   );
 }
@@ -593,58 +548,5 @@ function Text({
         </p>
       )}
     </div>
-  );
-}
-
-// * Moves or removes one row of a list that is saved with the rest of the form.
-function RowButtons<Item>({
-  name,
-  items,
-  index,
-  onChange,
-}: {
-  name: string;
-  items: Item[];
-  index: number;
-  onChange: (items: Item[]) => void;
-}) {
-  const move = (to: number) => onChange(swapped(items, index, to));
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${name} up`}
-        disabled={index === 0}
-        onClick={() => move(index - 1)}
-      >
-        Up
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${name} down`}
-        disabled={index === items.length - 1}
-        onClick={() => move(index + 1)}
-      >
-        Down
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Remove ${name}`}
-        onClick={() =>
-          onChange(items.filter((_item, other) => other !== index))
-        }
-      >
-        Remove
-      </Button>
-    </>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
   AlertDialog,
@@ -37,13 +38,13 @@ export function ConfirmDelete({
           <Button
             type="button"
             variant="destructive"
-            size="lg"
-            className={touch}
+            size="icon-lg"
+            className="pointer-coarse:size-11"
             aria-label={`Delete ${name}`}
           />
         }
       >
-        Delete
+        <Trash2 />
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

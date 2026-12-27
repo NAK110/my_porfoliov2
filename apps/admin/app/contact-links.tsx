@@ -1,13 +1,11 @@
 'use client';
 
 import {
-  contactLinkEditSchema,
   type ContactLinkEdit,
   type OwnerContactLink,
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -19,9 +17,11 @@ import {
   orderContactLinks,
   saveContactLink,
 } from '@/lib/api';
-import { swapped, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
-import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { touch } from '@/lib/utils';
+import { EditorDialog, useEditorDialog } from './editor-dialog';
+import { EntryTable } from './entry-table';
+import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
+import { PageSection } from './page-section';
 
 const blank: ContactLinkEdit = { label: '', url: '', hidden: false };
 
@@ -44,22 +44,25 @@ export function ContactLinksEditor() {
   // * Held here, because a deleted link's row is gone before the result can be shown.
   const remove = useContactLinkChange(deleteContactLink);
 
-  function move(from: number, to: number) {
-    const ids = links.data!.map(item => item.id);
-    reorder.mutate(swapped(ids, from, to));
-  }
+  const dialog = useEditorDialog<Saved>();
+  const chosen = links.data?.find(link => link.id === dialog.open);
 
   return (
-    <section
-      aria-labelledby="links-title"
-      className="flex w-full flex-col gap-4 border-t pt-4"
+    <PageSection
+      title="Contact links"
+      description="The résumé and email links come from the Profile."
+      action={
+        <Button
+          type="button"
+          size="lg"
+          className={touch}
+          disabled={!links.data}
+          onClick={() => dialog.show('new')}
+        >
+          Add link
+        </Button>
+      }
     >
-      <h2 id="links-title" className="font-medium">
-        Contact links
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        The résumé and email links come from the Profile.
-      </p>
       {links.isPending && <p className="text-muted-foreground">Loading…</p>}
       {links.isError && (
         <p role="alert">
@@ -67,52 +70,47 @@ export function ContactLinksEditor() {
         </p>
       )}
       {links.data && (
-        <>
-          <ul className="flex flex-col gap-6">
-            {links.data.map((link, index) => (
-              <li key={link.id} aria-label={link.label}>
-                <ExistingLink
-                  link={link}
-                  onUp={index > 0 ? () => move(index, index - 1) : undefined}
-                  onDown={
-                    index < links.data.length - 1
-                      ? () => move(index, index + 1)
-                      : undefined
-                  }
-                  moving={reorder.isPending}
-                  onDelete={() => remove.mutate(link.id)}
-                  deleting={remove.isPending}
-                />
-              </li>
-            ))}
-          </ul>
-          <SaveResult save={reorder} />
-          <SaveResult save={remove} />
-          <h3 className="text-sm font-medium">New link</h3>
-          <NewLink />
-        </>
+        <EntryTable
+          entries={inOrder(links.data, ({ id }) => id, reorder)}
+          nameOf={link => link.label}
+          columns={[{ label: 'Address', cell: link => link.url }]}
+          edit={link => () => dialog.show(link.id)}
+          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          remove={{
+            title: link => `Delete the ${link.label} link?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+          }}
+        />
       )}
-    </section>
+      <SaveResult save={{ error: null, data: dialog.saved }} />
+      <SaveResult save={reorder} />
+      <SaveResult save={remove} />
+      <EditorDialog
+        open={dialog.open === 'new' || chosen !== undefined}
+        title={chosen ? `Edit ${chosen.label}` : 'New contact link'}
+        onClose={dialog.close}
+      >
+        {chosen ? (
+          <ExistingLink key={chosen.id} link={chosen} onSaved={dialog.finish} />
+        ) : (
+          <NewLink onSaved={dialog.finish} />
+        )}
+      </EditorDialog>
+    </PageSection>
   );
 }
 
 function ExistingLink({
   link,
-  onUp,
-  onDown,
-  moving,
-  onDelete,
-  deleting,
+  onSaved,
 }: {
   link: OwnerContactLink;
-  onUp?: () => void;
-  onDown?: () => void;
-  moving: boolean;
-  onDelete: () => void;
-  deleting: boolean;
+  onSaved: (saved: Saved) => void;
 }) {
-  const save = useContactLinkChange((value: ContactLinkEdit) =>
-    saveContactLink(link.id, value)
+  const save = useContactLinkChange(
+    (value: ContactLinkEdit) => saveContactLink(link.id, value),
+    onSaved
   );
   return (
     <LinkForm
@@ -120,53 +118,14 @@ function ExistingLink({
       initial={{ label: link.label, url: link.url, hidden: link.hidden }}
       save={save}
       submitLabel="Save"
-    >
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${link.label} up`}
-        disabled={!onUp || moving}
-        onClick={onUp}
-      >
-        Up
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${link.label} down`}
-        disabled={!onDown || moving}
-        onClick={onDown}
-      >
-        Down
-      </Button>
-      <ConfirmDelete
-        name={link.label}
-        title={`Delete the ${link.label} link?`}
-        onDelete={onDelete}
-        disabled={deleting}
-      />
-    </LinkForm>
+    />
   );
 }
 
-function NewLink() {
-  // * Remounted after each add, which empties the form and keeps the message.
-  const [added, setAdded] = useState(0);
-  const add = useContactLinkChange(addContactLink, () =>
-    setAdded(count => count + 1)
-  );
+function NewLink({ onSaved }: { onSaved: (saved: Saved) => void }) {
+  const add = useContactLinkChange(addContactLink, onSaved);
   return (
-    <LinkForm
-      key={added}
-      id="new-link"
-      initial={blank}
-      save={add}
-      submitLabel="Add link"
-    />
+    <LinkForm id="new-link" initial={blank} save={add} submitLabel="Add" />
   );
 }
 
@@ -175,21 +134,17 @@ function LinkForm({
   initial,
   save,
   submitLabel,
-  children,
 }: {
   id: string;
   initial: ContactLinkEdit;
   save: ReturnType<typeof useContactLinkChange<ContactLinkEdit>>;
   submitLabel: string;
-  children?: React.ReactNode;
 }) {
   const form = useForm({
     defaultValues: initial,
-    onSubmit: ({ value }) =>
-      save.mutate(value, {
-        // * Shows the values as stored, which the API has trimmed.
-        onSuccess: () => form.reset(contactLinkEditSchema.parse(value)),
-      }),
+    onSubmit: ({ value }) => {
+      save.mutate(value);
+    },
     listeners: { onChange: () => save.reset() },
   });
   const errors = fieldErrorsOf(save.error);
@@ -252,17 +207,14 @@ function LinkForm({
           .filter(([name]) => errors[name])
           .map(([, label]) => label)}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          className={touch}
-          disabled={save.isPending}
-        >
-          {save.isPending ? 'Saving…' : submitLabel}
-        </Button>
-        {children}
-      </div>
+      <Button
+        type="submit"
+        size="lg"
+        className={touch}
+        disabled={save.isPending}
+      >
+        {save.isPending ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   );
 }

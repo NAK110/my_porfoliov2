@@ -5,7 +5,7 @@ import {
   useQueryClient,
   type UseMutationOptions,
 } from '@tanstack/react-query';
-import { ApiError } from '@/lib/api';
+import { ApiError, sessionEnded } from '@/lib/api';
 
 export function useSave<Result, Value>(
   options: UseMutationOptions<Result, Error, Value>
@@ -15,7 +15,7 @@ export function useSave<Result, Value>(
     ...options,
     onError: error => {
       // * An ended session is noticed by the owner query, which leads back to sign-in.
-      if (error instanceof ApiError && [401, 403].includes(error.status)) {
+      if (sessionEnded(error)) {
         void queryClient.invalidateQueries({ queryKey: ['owner'] });
       }
     },
@@ -48,6 +48,19 @@ export function useListChange<Value, Saved extends { refreshed: boolean }>(
       }
     },
   });
+}
+
+// * The new order while it is being saved, so that a dropped row does not jump back.
+export function inOrder<Key, Item>(
+  items: Item[],
+  keyOf: (item: Item) => Key,
+  order: { isPending: boolean; variables: Key[] | undefined }
+) {
+  const { isPending, variables } = order;
+  if (!isPending || !variables) return items;
+  return [...items].sort(
+    (a, b) => variables.indexOf(keyOf(a)) - variables.indexOf(keyOf(b))
+  );
 }
 
 export function fieldErrorsOf(error: Error | null) {

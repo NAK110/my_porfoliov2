@@ -7,8 +7,8 @@ import {
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,9 +20,13 @@ import {
   orderPersonalProjects,
   savePersonalProject,
 } from '@/lib/api';
-import { swapped, touch } from '@/lib/utils';
-import { ConfirmDelete } from './confirm-delete';
-import { fieldErrorsOf, SaveResult, useListChange } from './save';
+import { cn, touch } from '@/lib/utils';
+import { newestId, useAdded, useOpenAdded, type Added } from './added';
+import { EntryPending } from './entry-page';
+import { EntryTable } from './entry-table';
+import { FormRows } from './form-rows';
+import { PageSection } from './page-section';
+import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 
 type Saved = Awaited<ReturnType<typeof addPersonalProject>>;
 type Link = PersonalProjectEdit['links'][number];
@@ -51,28 +55,30 @@ function useProjectChange<Value>(
   );
 }
 
-export function PersonalProjectsEditor() {
-  const projects = useQuery({
+const useProjects = () =>
+  useQuery({
     queryKey: ['personal-projects'],
     queryFn: getPersonalProjects,
     staleTime: Infinity,
   });
+
+export function PersonalProjectsEditor() {
+  const projects = useProjects();
   const reorder = useProjectChange(orderPersonalProjects);
-  // * Held here, because a deleted project's row is gone before the result can be shown.
   const remove = useProjectChange(deletePersonalProject);
 
-  function move(from: number, to: number) {
-    reorder.mutate(swapped(projects.data!, from, to).map(({ id }) => id));
-  }
-
   return (
-    <section
-      aria-labelledby="projects-title"
-      className="flex w-full flex-col gap-4 border-t pt-4"
+    <PageSection
+      title="Personal projects"
+      action={
+        <Link
+          href="/personal-projects/new"
+          className={cn(buttonVariants({ size: 'lg' }), touch)}
+        >
+          Add project
+        </Link>
+      }
     >
-      <h2 id="projects-title" className="font-medium">
-        Personal projects
-      </h2>
       {projects.isPending && <p className="text-muted-foreground">Loading…</p>}
       {projects.isError && (
         <p role="alert">
@@ -80,63 +86,67 @@ export function PersonalProjectsEditor() {
         </p>
       )}
       {projects.data && (
-        <>
-          <ul className="flex flex-col">
-            {projects.data.map((project, index) => (
-              <li key={project.id} aria-label={project.name}>
-                <details>
-                  <summary className="cursor-pointer py-1 pointer-coarse:py-3">
-                    {project.name}
-                    {project.hidden && ' (hidden)'}
-                  </summary>
-                  <div className="py-3">
-                    <ExistingProject
-                      project={project}
-                      onUp={
-                        index > 0 ? () => move(index, index - 1) : undefined
-                      }
-                      onDown={
-                        index < projects.data.length - 1
-                          ? () => move(index, index + 1)
-                          : undefined
-                      }
-                      moving={reorder.isPending}
-                      onDelete={() => remove.mutate(project.id)}
-                      deleting={remove.isPending}
-                    />
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-          <SaveResult save={reorder} />
-          <SaveResult save={remove} />
-          <h3 className="text-sm font-medium">New personal project</h3>
-          <NewProject />
-        </>
+        <EntryTable
+          entries={inOrder(projects.data, ({ id }) => id, reorder)}
+          nameOf={project => project.name}
+          columns={[{ label: 'Summary', cell: project => project.summary }]}
+          edit={project => `/personal-projects/${project.id}`}
+          order={{ onOrder: reorder.mutate, pending: reorder.isPending }}
+          remove={{
+            title: project => `Delete the ${project.name} project?`,
+            onDelete: remove.mutate,
+            pending: remove.isPending,
+          }}
+        />
       )}
-    </section>
+      <SaveResult save={reorder} />
+      <SaveResult save={remove} />
+    </PageSection>
   );
 }
 
-function ExistingProject({
-  project,
-  onUp,
-  onDown,
-  moving,
-  onDelete,
-  deleting,
-}: {
-  project: OwnerPersonalProject;
-  onUp?: () => void;
-  onDown?: () => void;
-  moving: boolean;
-  onDelete: () => void;
-  deleting: boolean;
-}) {
+const back = { href: '/personal-projects', label: 'Personal projects' };
+
+export function NewProjectPage() {
+  const openAdded = useOpenAdded();
+  const add = useProjectChange(addPersonalProject, saved =>
+    openAdded(`/personal-projects/${newestId(saved.projects)}`, saved)
+  );
+
+  return (
+    <PageSection title="New personal project" back={back}>
+      <ProjectForm
+        id="new-project"
+        initial={blank}
+        save={add}
+        submitLabel="Add project"
+      />
+    </PageSection>
+  );
+}
+
+export function ProjectPage({ id }: { id: number }) {
+  const projects = useProjects();
+  const project = projects.data?.find(project => project.id === id);
+
+  if (!project) {
+    return (
+      <EntryPending noun="personal project" back={back} queries={[projects]} />
+    );
+  }
+
+  return (
+    <PageSection title={project.name} back={back}>
+      <ExistingProject project={project} />
+    </PageSection>
+  );
+}
+
+function ExistingProject({ project }: { project: OwnerPersonalProject }) {
   const save = useProjectChange((value: PersonalProjectEdit) =>
     savePersonalProject(project.id, value)
   );
+  const { added, clear } = useAdded(`/personal-projects/${project.id}`);
   return (
     <ProjectForm
       id={`project-${project.id}`}
@@ -148,52 +158,8 @@ function ExistingProject({
       }}
       save={save}
       submitLabel="Save"
-    >
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${project.name} up`}
-        disabled={!onUp || moving}
-        onClick={onUp}
-      >
-        Up
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className={touch}
-        aria-label={`Move ${project.name} down`}
-        disabled={!onDown || moving}
-        onClick={onDown}
-      >
-        Down
-      </Button>
-      <ConfirmDelete
-        name={project.name}
-        title={`Delete the ${project.name} project?`}
-        onDelete={onDelete}
-        disabled={deleting}
-      />
-    </ProjectForm>
-  );
-}
-
-function NewProject() {
-  // * Remounted after each add, which empties the form and keeps the message.
-  const [added, setAdded] = useState(0);
-  const add = useProjectChange(addPersonalProject, () =>
-    setAdded(count => count + 1)
-  );
-  return (
-    <ProjectForm
-      key={added}
-      id="new-project"
-      initial={blank}
-      save={add}
-      submitLabel="Add project"
+      added={added}
+      onEdit={clear}
     />
   );
 }
@@ -203,13 +169,15 @@ function ProjectForm({
   initial,
   save,
   submitLabel,
-  children,
+  added,
+  onEdit,
 }: {
   id: string;
   initial: PersonalProjectEdit;
   save: ReturnType<typeof useProjectChange<PersonalProjectEdit>>;
   submitLabel: string;
-  children?: React.ReactNode;
+  added?: Added;
+  onEdit?: () => void;
 }) {
   const form = useForm({
     defaultValues: initial,
@@ -218,7 +186,12 @@ function ProjectForm({
         // * Shows the values as stored, which the API has trimmed.
         onSuccess: () => form.reset(personalProjectEditSchema.parse(value)),
       }),
-    listeners: { onChange: () => save.reset() },
+    listeners: {
+      onChange: () => {
+        save.reset();
+        onEdit?.();
+      },
+    },
   });
   const errors = fieldErrorsOf(save.error);
   const wrongLabels = Object.keys(errors).map(key => {
@@ -303,14 +276,13 @@ function ProjectForm({
               );
             return (
               <div className="flex flex-col items-start gap-3">
-                <ol className="flex w-full flex-col gap-3">
-                  {/* * A link has no id until it is saved, and every input is controlled. */}
-                  {links.map((link, index) => (
-                    <li
-                      key={index}
-                      aria-label={`Link ${index + 1}`}
-                      className="flex flex-col gap-2 border-l pl-3"
-                    >
+                <FormRows
+                  noun="link"
+                  rows={links}
+                  onChange={field.handleChange}
+                >
+                  {(link, index) => (
+                    <>
                       {linkFields.map(({ name, label, type }) => {
                         const inputId = `${id}-link-${index}-${name}`;
                         const error = errors[`links.${index}.${name}`];
@@ -328,60 +300,16 @@ function ProjectForm({
                           </div>
                         );
                       })}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Label className="pointer-coarse:h-11">
-                          <Checkbox
-                            checked={link.hidden}
-                            onCheckedChange={hidden =>
-                              change(index, { hidden })
-                            }
-                          />
-                          Hidden
-                        </Label>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="lg"
-                          className={touch}
-                          aria-label={`Move link ${index + 1} up`}
-                          disabled={index === 0}
-                          onClick={() =>
-                            field.handleChange(swapped(links, index, index - 1))
-                          }
-                        >
-                          Up
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="lg"
-                          className={touch}
-                          aria-label={`Move link ${index + 1} down`}
-                          disabled={index === links.length - 1}
-                          onClick={() =>
-                            field.handleChange(swapped(links, index, index + 1))
-                          }
-                        >
-                          Down
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="lg"
-                          className={touch}
-                          aria-label={`Remove link ${index + 1}`}
-                          onClick={() =>
-                            field.handleChange(
-                              links.filter((_, other) => other !== index)
-                            )
-                          }
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
+                      <Label className="pointer-coarse:h-11">
+                        <Checkbox
+                          checked={link.hidden}
+                          onCheckedChange={hidden => change(index, { hidden })}
+                        />
+                        Hidden
+                      </Label>
+                    </>
+                  )}
+                </FormRows>
                 <Button
                   type="button"
                   variant="outline"
@@ -412,18 +340,18 @@ function ProjectForm({
           )}
         </form.Field>
       </fieldset>
-      <SaveResult save={save} wrongLabels={wrongLabels} />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="submit"
-          size="lg"
-          className={touch}
-          disabled={save.isPending}
-        >
-          {save.isPending ? 'Saving…' : submitLabel}
-        </Button>
-        {children}
-      </div>
+      <SaveResult
+        save={{ error: save.error, data: save.data ?? added }}
+        wrongLabels={wrongLabels}
+      />
+      <Button
+        type="submit"
+        size="lg"
+        className={`self-start ${touch}`}
+        disabled={save.isPending}
+      >
+        {save.isPending ? 'Saving…' : submitLabel}
+      </Button>
     </form>
   );
 }

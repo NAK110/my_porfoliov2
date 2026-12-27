@@ -1,13 +1,14 @@
 'use client';
 
 import type { OwnerSection, SectionKey } from '@portfolio/contracts';
+import { arrayMove } from '@dnd-kit/sortable';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { getSections, hideSection, orderSections } from '@/lib/api';
-import { swapped, touch } from '@/lib/utils';
-import { SaveResult, useListChange } from './save';
+import { inOrder, SaveResult, useListChange } from './save';
+import { SortableList, SortableRow } from './sortable';
+import { PageSection } from './page-section';
 
 const names: Record<SectionKey, string> = {
   'current-roles': 'Current Roles in full',
@@ -32,23 +33,13 @@ export function SectionsEditor() {
   });
   const reorder = useSectionChange(orderSections);
 
-  function move(from: number, to: number) {
-    const keys = sections.data!.map(item => item.key);
-    reorder.mutate(swapped(keys, from, to));
-  }
+  const shown = inOrder(sections.data ?? [], ({ key }) => key, reorder);
 
   return (
-    <section
-      aria-labelledby="sections-title"
-      className="flex w-full flex-col gap-4 border-t pt-4"
+    <PageSection
+      title="Sections"
+      description="The order of the public page. The header and technology strip stay at the top."
     >
-      <h2 id="sections-title" className="font-medium">
-        Sections
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        The order of the public page. The header and technology strip stay at
-        the top.
-      </p>
       {sections.isPending && <p className="text-muted-foreground">Loading…</p>}
       {sections.isError && (
         <p role="alert">
@@ -57,70 +48,56 @@ export function SectionsEditor() {
       )}
       {sections.data && (
         <>
-          <ul className="flex flex-col gap-4">
-            {sections.data.map((section, index) => (
-              <li key={section.key} aria-label={names[section.key]}>
-                <SectionRow
-                  section={section}
-                  onUp={index > 0 ? () => move(index, index - 1) : undefined}
-                  onDown={
-                    index < sections.data.length - 1
-                      ? () => move(index, index + 1)
-                      : undefined
-                  }
-                  moving={reorder.isPending}
-                />
-              </li>
-            ))}
-          </ul>
+          <SortableList
+            items={shown.map(({ key }) => ({ id: key, name: names[key] }))}
+            onMove={(from, to) =>
+              reorder.mutate(
+                arrayMove(
+                  shown.map(({ key }) => key),
+                  from,
+                  to
+                )
+              )
+            }
+          >
+            <ul className="flex flex-col gap-2">
+              {shown.map(section => (
+                <SortableRow
+                  key={section.key}
+                  id={section.key}
+                  name={names[section.key]}
+                  disabled={reorder.isPending}
+                >
+                  {row => (
+                    <li
+                      ref={row.ref}
+                      style={row.style}
+                      aria-label={names[section.key]}
+                      className="flex items-start gap-2 rounded-lg border bg-background p-2"
+                    >
+                      {row.handle}
+                      <SectionRow section={section} />
+                    </li>
+                  )}
+                </SortableRow>
+              ))}
+            </ul>
+          </SortableList>
           <SaveResult save={reorder} />
         </>
       )}
-    </section>
+    </PageSection>
   );
 }
 
-function SectionRow({
-  section,
-  onUp,
-  onDown,
-  moving,
-}: {
-  section: OwnerSection;
-  onUp?: () => void;
-  onDown?: () => void;
-  moving: boolean;
-}) {
+function SectionRow({ section }: { section: OwnerSection }) {
   const hide = useSectionChange((hidden: boolean) =>
     hideSection(section.key, hidden)
   );
-  const name = names[section.key];
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto">{name}</span>
-        <Button
-          variant="outline"
-          size="lg"
-          className={touch}
-          aria-label={`Move ${name} up`}
-          disabled={!onUp || moving}
-          onClick={onUp}
-        >
-          Up
-        </Button>
-        <Button
-          variant="outline"
-          size="lg"
-          className={touch}
-          aria-label={`Move ${name} down`}
-          disabled={!onDown || moving}
-          onClick={onDown}
-        >
-          Down
-        </Button>
-      </div>
+    <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+      <span className="font-medium">{names[section.key]}</span>
       <Label className="pointer-coarse:h-11">
         <Checkbox
           checked={section.hidden}
