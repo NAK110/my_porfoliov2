@@ -387,7 +387,7 @@ export default async function Home() {
                   'pointer-coarse:h-11'
                 )}
               >
-                <SocialIcon label={link.label} kind={link.kind} />
+                <SocialIcon href={link.href} kind={link.kind} />
                 {link.label}
               </a>
             ))}

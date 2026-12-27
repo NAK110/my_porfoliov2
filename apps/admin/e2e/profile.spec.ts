@@ -100,7 +100,7 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   const form = links.locator('form').last();
 
   await form.getByLabel('Label').fill(label);
-  await form.getByLabel('Address').fill('https://blog.example.com');
+  await form.getByLabel('Address').fill('https://github.com/example');
   await form.getByRole('button', { name: 'Add link' }).click();
   await expect(added).toBeVisible();
   await expect(form.getByLabel('Label')).toHaveValue('');
@@ -111,7 +111,10 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   await links.getByRole('button', { name: `Move ${label} up` }).click();
   await expect(links.getByRole('listitem').nth(2)).toHaveAccessibleName(label);
   await site.goto(siteUrl);
-  await expect(site.getByRole('link', { name: label })).toBeVisible();
+  const published = site.getByRole('link', { name: label });
+  await expect(published).toBeVisible();
+  // * The logo follows the address, whatever the label says.
+  await expect(published.locator('svg.fill-current')).toBeVisible();
 
   const hidden = added.getByRole('checkbox', { name: 'Hidden from visitors' });
   await hidden.click();
