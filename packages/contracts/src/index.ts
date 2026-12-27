@@ -450,3 +450,25 @@ export const sectionsSaveSchema = z.object({
   sections: ownerSectionsSchema,
   refreshed: z.boolean(),
 });
+
+// * Everything the Owner has entered, hidden Entries included. Each list is in its shown order.
+export const exportSchema = z.object({
+  profile: profileSchema.nullable(),
+  contactLinks: ownerContactLinksSchema,
+  sections: ownerSectionsSchema,
+  roles: ownerRolesSchema,
+  companyWork: ownerCompanyWorkListSchema,
+  personalProjects: ownerPersonalProjectsSchema,
+  // * Skill groups and Company work point to these by id.
+  technologies: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      simpleIcon: z.string().nullable(),
+      iconUrl: z.string().nullable(),
+    })
+  ),
+  skillGroups: ownerSkillGroupsSchema,
+  education: ownerEducationListSchema,
+  achievements: ownerAchievementsSchema,
+});

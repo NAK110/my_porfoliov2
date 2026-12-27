@@ -69,6 +69,10 @@ export function roleRoutes(db: Db) {
   return router;
 }
 
+export async function listRoles(db: Db) {
+  return ownerRolesSchema.parse(await db.role.findMany({ orderBy: inOrder }));
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function roleOwnerRoutes(
   db: Db,
@@ -77,8 +81,7 @@ export function roleOwnerRoutes(
 ) {
   const router = Router();
 
-  const all = async () =>
-    ownerRolesSchema.parse(await db.role.findMany({ orderBy: inOrder }));
+  const all = () => listRoles(db);
 
   const changed = async (response: Response, status = 200) => {
     response.status(status).json({

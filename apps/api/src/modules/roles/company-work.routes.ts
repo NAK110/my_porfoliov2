@@ -16,22 +16,24 @@ export const withTechnologyIds = {
   },
 };
 
+export async function listCompanyWork(db: Db) {
+  const list = await db.companyWork.findMany({
+    orderBy: inOrder,
+    include: withTechnologyIds,
+  });
+  return ownerCompanyWorkListSchema.parse(
+    list.map(work => ({
+      ...work,
+      technologyIds: work.technologies.map(tag => tag.technologyId),
+    }))
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function companyWorkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () => {
-    const list = await db.companyWork.findMany({
-      orderBy: inOrder,
-      include: withTechnologyIds,
-    });
-    return ownerCompanyWorkListSchema.parse(
-      list.map(work => ({
-        ...work,
-        technologyIds: work.technologies.map(tag => tag.technologyId),
-      }))
-    );
-  };
+  const all = () => listCompanyWork(db);
 
   const changed = async (response: Response, status = 200) => {
     response.status(status).json({

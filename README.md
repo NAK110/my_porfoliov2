@@ -18,8 +18,8 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 
 ## How it works
 
-- The Profile and contact links live in PostgreSQL. The site reads them from the API when it builds, then refreshes them hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
-- The Owner uploads the portrait and résumé in the Portal. The API checks each file's content and stores it in Cloudflare R2 under a new address. `/resume.pdf` on the site serves the current résumé.
+- All page content lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. When the Owner saves in the Portal, the API tells the site to refresh at once.
+- The Owner uploads the portrait, résumé, logos and icons in the Portal. The API checks each file's content and stores it in Cloudflare R2 under a new address. `/resume.pdf` on the site serves the current résumé.
 - If the API is unreachable, the build fails and a running site keeps its last copy.
 - Dark is the default theme. An inline script applies a saved light choice before the first paint, so the page doesn't flash.
 - The technology strip stops scrolling and wraps into a list when the visitor prefers reduced motion.
@@ -82,14 +82,14 @@ On commit, Husky runs `lint-staged`, which lints and formats the staged files. I
 apps/web/          the public site
   app/             page, layout, global styles, social image, sitemap, robots
   components/      theme toggle, technology strip, social icons, ui/ primitives
-  lib/             page content and utilities
-  public/          logos and favicons
+  lib/             API readers and utilities
+  public/          favicons
 apps/admin/        the Portal, where the Owner edits content
 apps/api/          the API
   prisma/          database schema and migrations
   src/modules/     one folder per domain, see docs/adr/0004
   src/shared/      database client, file storage and environment
-  seed-assets/     the portrait and résumé that the seed script uploads
+  seed-assets/     the portrait, résumé, logos and icons that the seed script uploads
   test/            tests over HTTP against a real PostgreSQL
 packages/contracts/  request and response schemas
 docs/adr/          architecture decisions
@@ -101,9 +101,24 @@ To add a shadcn component, run `pnpm dlx shadcn@latest add <name>` in `apps/web`
 
 ## Editing content
 
-- Edit the Profile, portrait, résumé and contact links in the Portal.
-- Change the rest of the text and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
-- The seed script fills only what is missing, so it does not overwrite your edits.
-- A new skill needs an entry in the icon map in [`apps/web/components/tech-marquee.tsx`](apps/web/components/tech-marquee.tsx). Without one it shows as text only.
+All content is edited in the Portal, the app in `apps/admin`. Run it with `pnpm dev`, open `http://localhost:3001` and sign in with the GitHub account named by `OWNER_GITHUB_ID`. A saved change reaches the site within seconds, without a deploy. If the Portal says the site could not be refreshed, the site picks the change up within an hour.
+
+| Portal panel      | What you edit                                                               |
+| ----------------- | --------------------------------------------------------------------------- |
+| Profile           | Name, headline, location, introduction, email, page title, portrait, résumé |
+| Contact links     | The links in the page header                                                |
+| Sections          | The order of the page, and which Sections are hidden                        |
+| Roles             | Positions, their dates and logos                                            |
+| Company work      | Products built as part of a Role                                            |
+| Personal projects | Projects and their links                                                    |
+| Technologies      | Each technology's name and icon                                             |
+| Skill groups      | The Skills Section, which also fills the technology strip                   |
+| Education         | Studies and their periods                                                   |
+| Achievements      | Courses and competition results                                             |
+
+- Entries can be reordered, hidden and deleted. A hidden Entry is kept and is not shown to visitors.
+- A Role with visible Company work gets its own block. Any other Role is listed under "Other roles".
+- **Download all content** saves everything, hidden Entries included, as one JSON file. Files are listed by address. There is no import.
 - The résumé is a separate file. Upload a new one when the content changes.
 - Company work describes what a product does, my part and the tech stack. It leaves out business rules and infrastructure details.
+- The seed script fills only what is missing, so it does not overwrite your edits.

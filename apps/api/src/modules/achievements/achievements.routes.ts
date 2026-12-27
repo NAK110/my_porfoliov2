@@ -29,14 +29,17 @@ export function achievementRoutes(db: Db) {
   return router;
 }
 
+export async function listAchievements(db: Db) {
+  return ownerAchievementsSchema.parse(
+    await db.achievement.findMany({ orderBy: inOrder })
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function achievementOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () =>
-    ownerAchievementsSchema.parse(
-      await db.achievement.findMany({ orderBy: inOrder })
-    );
+  const all = () => listAchievements(db);
 
   // * Every change answers the whole list, so the Portal never has to piece it together.
   const changed = async (response: Response, status = 200) => {

@@ -31,14 +31,17 @@ export function sectionRoutes(db: Db) {
   return router;
 }
 
+export async function listSections(db: Db) {
+  return ownerSectionsSchema.parse(
+    await db.section.findMany({ orderBy: byPosition })
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function sectionOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () =>
-    ownerSectionsSchema.parse(
-      await db.section.findMany({ orderBy: byPosition })
-    );
+  const all = () => listSections(db);
 
   const changed = async (response: Response) => {
     response.json({

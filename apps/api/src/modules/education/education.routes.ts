@@ -29,14 +29,17 @@ export function educationRoutes(db: Db) {
   return router;
 }
 
+export async function listEducation(db: Db) {
+  return ownerEducationListSchema.parse(
+    await db.education.findMany({ orderBy: inOrder })
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function educationOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () =>
-    ownerEducationListSchema.parse(
-      await db.education.findMany({ orderBy: inOrder })
-    );
+  const all = () => listEducation(db);
 
   // * Every change answers the whole list, so the Portal never has to piece it together.
   const changed = async (response: Response, status = 200) => {

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { ApiError, authClient, getOwner } from '@/lib/api';
+import { ApiError, authClient, exportUrl, getOwner } from '@/lib/api';
 import { AchievementsEditor } from './achievements';
 import { CompanyWorkEditor } from './company-work';
 import { ContactLinksEditor } from './contact-links';
@@ -74,6 +74,18 @@ export default function Home() {
           <SkillGroupsEditor />
           <EducationEditor />
           <AchievementsEditor />
+          <div className="flex w-full flex-col items-start gap-2 border-t pt-4">
+            <p className="text-sm text-muted-foreground">
+              A copy of all your content, hidden Entries included.
+            </p>
+            <a
+              href={exportUrl}
+              download
+              className="underline underline-offset-4 pointer-coarse:py-3"
+            >
+              Download all content
+            </a>
+          </div>
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">
               Signed in as {owner.data.name}.
