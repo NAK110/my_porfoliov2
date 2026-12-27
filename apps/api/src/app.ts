@@ -26,6 +26,7 @@ import {
   roleOwnerRoutes,
   roleRoutes,
 } from './modules/roles';
+import { sectionOwnerRoutes, sectionRoutes } from './modules/sections';
 import { skillOwnerRoutes, skillRoutes } from './modules/skills';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
@@ -44,6 +45,7 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(portalCorsOnly(config.portalUrl));
   app.use(authRoutes(auth));
   app.use(profileRoutes(db));
+  app.use(sectionRoutes(db));
   app.use(contactLinkRoutes(db));
   app.use(skillRoutes(db));
   app.use(roleRoutes(db));
@@ -55,6 +57,7 @@ export function createApp(db: Db, config: AppConfig) {
   const refreshSite = createSiteRefresh(config);
   owner.use(profileOwnerRoutes(db, refreshSite, config.storage));
   owner.use(contactLinkOwnerRoutes(db, refreshSite));
+  owner.use(sectionOwnerRoutes(db, refreshSite));
   owner.use(
     skillOwnerRoutes(
       db,

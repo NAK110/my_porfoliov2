@@ -10,6 +10,9 @@ import {
   type AchievementEdit,
   type EducationEdit,
   ownerSkillGroupsSchema,
+  ownerSectionsSchema,
+  sectionsSaveSchema,
+  type SectionKey,
   ownerTechnologiesSchema,
   simpleIconsSchema,
   skillGroupsSaveSchema,
@@ -123,6 +126,26 @@ export const deleteContactLink = (id: number) =>
 
 export const orderContactLinks = (ids: number[]) =>
   changeContactLinks('PUT', '/order', { ids });
+
+export async function getSections() {
+  return ownerSectionsSchema.parse(await request('/owner/sections'));
+}
+
+async function changeSections(path: string, body: object) {
+  return sectionsSaveSchema.parse(
+    await request(`/owner/sections/${path}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  );
+}
+
+export const hideSection = (key: SectionKey, hidden: boolean) =>
+  changeSections(key, { hidden });
+
+export const orderSections = (keys: SectionKey[]) =>
+  changeSections('order', { keys });
 
 export async function searchSimpleIcons(search: string) {
   return simpleIconsSchema.parse(

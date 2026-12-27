@@ -3,7 +3,7 @@ import { cacheLife, cacheTag } from 'next/cache';
 
 export async function getEducation() {
   'use cache';
-  cacheTag('education');
+  cacheTag('education', 'sections');
   // * The long expiry keeps serving the last good copy while the API or database is down.
   cacheLife({ stale: 300, revalidate: 3600, expire: 31_536_000 });
 

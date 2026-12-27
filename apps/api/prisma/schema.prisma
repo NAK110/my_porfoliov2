@@ -137,3 +137,10 @@ model Achievement {
   position     Int
   hidden       Boolean @default(false)
 }
+
+// * A fixed set. The migration that creates the table adds one row for each Section.
+model Section {
+  key      String  @id
+  position Int
+  hidden   Boolean @default(false)
+}

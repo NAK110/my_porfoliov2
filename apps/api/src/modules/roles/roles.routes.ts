@@ -10,6 +10,7 @@ import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { images, receiveFile, storeFile } from '../../shared/upload';
+import { visibleSections } from '../sections';
 import { findTechnologies } from '../skills';
 import { withTechnologyIds } from './company-work.routes';
 
@@ -17,7 +18,7 @@ export function roleRoutes(db: Db) {
   const router = Router();
 
   router.get('/roles', async (_request, response) => {
-    const roles = await db.role.findMany({
+    const found = await db.role.findMany({
       where: { hidden: false },
       orderBy: inOrder,
       include: {
@@ -28,6 +29,13 @@ export function roleRoutes(db: Db) {
         },
       },
     });
+    // * A Role with visible Company work belongs to one Section, and any other Role to another.
+    const sections = await visibleSections(db);
+    const roles = found.filter(role =>
+      sections.includes(
+        role.companyWork.length > 0 ? 'current-roles' : 'other-roles'
+      )
+    );
     const technologies = new Map(
       (
         await findTechnologies(

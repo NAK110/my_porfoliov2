@@ -487,3 +487,87 @@ test('the Owner manages Company work', async ({ page, context }) => {
   await site.reload();
   await expect(employer.getByText(name)).toBeHidden();
 });
+
+test('the Owner reorders and hides Sections', async ({
+  page,
+  context,
+  request,
+}) => {
+  const site = await context.newPage();
+  await signIn(page);
+  await page.goto(portalUrl);
+  const sections = page.getByRole('region', { name: 'Sections' });
+  const skills = sections.getByRole('listitem', { name: 'Skills' });
+  const headings = site.getByRole('heading', { level: 2 });
+  const saved = 'Saved. The public site is up to date.';
+
+  await site.goto(siteUrl);
+  await expect(headings).toHaveText([
+    'Delightech',
+    'Other roles',
+    'Personal projects',
+    'Skills',
+    'Education',
+    'Achievements',
+  ]);
+
+  await sections.getByRole('button', { name: 'Move Skills up' }).click();
+  await expect(sections.getByRole('listitem').nth(2)).toHaveAccessibleName(
+    'Skills'
+  );
+  await expect(sections.getByRole('status').last()).toHaveText(saved);
+  await site.reload();
+  await expect(headings).toHaveText([
+    'Delightech',
+    'Other roles',
+    'Skills',
+    'Personal projects',
+    'Education',
+    'Achievements',
+  ]);
+  // * The shared anchors lead to the same Sections wherever they are.
+  for (const [anchor, heading] of [
+    ['delightech', 'Delightech'],
+    ['roles', 'Other roles'],
+    ['projects', 'Personal projects'],
+    ['skills', 'Skills'],
+    ['education', 'Education'],
+    ['achievements', 'Achievements'],
+  ]) {
+    await expect(
+      site.locator(`#${anchor}`).getByRole('heading', { level: 2 })
+    ).toHaveText(heading!);
+  }
+  await site.goto(`${siteUrl}/achievements`);
+  await expect(site).toHaveURL(`${siteUrl}/#achievements`);
+
+  const hidden = skills.getByRole('checkbox', { name: 'Hidden from visitors' });
+  await hidden.click();
+  await expect(hidden).toBeChecked();
+  await expect(skills.getByRole('status')).toHaveText(saved);
+  await site.reload();
+  await expect(site.locator('#skills')).toHaveCount(0);
+  await expect(site.locator('.marquee')).toBeVisible();
+  expect(await (await request.get(`${apiUrl}/skills`)).json()).toEqual([]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // * The other tests expect the Sections as they started.
+  await hidden.click();
+  await expect(hidden).not.toBeChecked();
+  await sections.getByRole('button', { name: 'Move Skills down' }).click();
+  await expect(sections.getByRole('listitem').nth(3)).toHaveAccessibleName(
+    'Skills'
+  );
+  await site.reload();
+  await expect(headings).toHaveText([
+    'Delightech',
+    'Other roles',
+    'Personal projects',
+    'Skills',
+    'Education',
+    'Achievements',
+  ]);
+});

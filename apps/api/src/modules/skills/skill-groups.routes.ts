@@ -2,42 +2,61 @@ import {
   ownerSkillGroupsSchema,
   skillGroupEditSchema,
   skillsSchema,
+  technologyStripSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
 import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
+import { visibleSections } from '../sections';
 import { iconOf } from './icons';
 
 const byPosition = { position: 'asc' as const };
+
+// * What visitors may read of the skill groups, whether or not the Skills Section is shown.
+async function visibleGroups(db: Db) {
+  const groups = await db.skillGroup.findMany({
+    // * A group with nothing to show would be a heading beside a blank.
+    where: { hidden: false, technologies: { some: { hidden: false } } },
+    orderBy: inOrder,
+    include: {
+      technologies: {
+        where: { hidden: false },
+        orderBy: byPosition,
+        include: { technology: true },
+      },
+    },
+  });
+  return skillsSchema.parse(
+    groups.map(group => ({
+      ...group,
+      technologies: group.technologies.map(({ technology }) => ({
+        ...technology,
+        icon: iconOf(technology),
+      })),
+    }))
+  );
+}
 
 export function skillRoutes(db: Db) {
   const router = Router();
 
   router.get('/skills', async (_request, response) => {
-    const groups = await db.skillGroup.findMany({
-      // * A group with nothing to show would be a heading beside a blank.
-      where: { hidden: false, technologies: { some: { hidden: false } } },
-      orderBy: inOrder,
-      include: {
-        technologies: {
-          where: { hidden: false },
-          orderBy: byPosition,
-          include: { technology: true },
-        },
-      },
-    });
+    const shown = (await visibleSections(db)).includes('skills');
+    response.json(shown ? await visibleGroups(db) : []);
+  });
+
+  // * The strip is not a Section, so hiding Skills leaves it in place.
+  router.get('/technology-strip', async (_request, response) => {
+    const technologies = (await visibleGroups(db)).flatMap(
+      group => group.technologies
+    );
+    // * A technology in two groups is listed once.
     response.json(
-      skillsSchema.parse(
-        groups.map(group => ({
-          ...group,
-          technologies: group.technologies.map(({ technology }) => ({
-            ...technology,
-            icon: iconOf(technology),
-          })),
-        }))
-      )
+      technologyStripSchema.parse([
+        ...new Map(technologies.map(tech => [tech.id, tech])).values(),
+      ])
     );
   });
 

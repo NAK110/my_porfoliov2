@@ -9,11 +9,16 @@ import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
+import { visibleSections } from '../sections';
 
 export function educationRoutes(db: Db) {
   const router = Router();
 
   router.get('/education', async (_request, response) => {
+    if (!(await visibleSections(db)).includes('education')) {
+      response.json([]);
+      return;
+    }
     const entries = await db.education.findMany({
       where: { hidden: false },
       orderBy: inOrder,

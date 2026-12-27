@@ -133,6 +133,9 @@ export const skillsSchema = z.array(
   })
 );
 
+// * The technologies of the visible skill groups, each listed once.
+export const technologyStripSchema = z.array(technologySchema);
+
 export const skillGroupEditSchema = z.object({
   name: requiredText,
   hidden: z.boolean(),
@@ -406,5 +409,44 @@ export const ownerAchievementsSchema = z.array(ownerAchievementSchema);
 
 export const achievementsSaveSchema = z.object({
   achievements: ownerAchievementsSchema,
+  refreshed: z.boolean(),
+});
+
+// * The header and technology strip are not Sections: they stay at the top of the page.
+export const sectionKeySchema = z.enum([
+  'current-roles',
+  'other-roles',
+  'personal-projects',
+  'skills',
+  'education',
+  'achievements',
+]);
+
+export type SectionKey = z.infer<typeof sectionKeySchema>;
+
+// * What visitors read: the visible Sections, in the Owner's order.
+export const sectionsSchema = z.array(sectionKeySchema);
+
+export const sectionEditSchema = z.object({ hidden: z.boolean() });
+
+export const sectionOrderSchema = z.object({
+  keys: z
+    .array(sectionKeySchema)
+    .refine(
+      keys =>
+        keys.length === sectionKeySchema.options.length &&
+        new Set(keys).size === keys.length,
+      'Every Section is named once'
+    ),
+});
+
+export const ownerSectionsSchema = z.array(
+  sectionEditSchema.extend({ key: sectionKeySchema })
+);
+
+export type OwnerSection = z.infer<typeof ownerSectionsSchema>[number];
+
+export const sectionsSaveSchema = z.object({
+  sections: ownerSectionsSchema,
   refreshed: z.boolean(),
 });
