@@ -48,3 +48,6 @@ next-env.d.ts
 
 /*CV*.pdf
 /telegram-cloud-photo-*
+
+# api bundle
+dist/

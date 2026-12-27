@@ -31,6 +31,17 @@ test('an unexpected failure answers 500 without its details', async () => {
   expect(response.body).toEqual({ error: 'Something went wrong' });
 });
 
+test('the health check answers without the database', async () => {
+  const unreachable = createDb('postgresql://nobody:x@127.0.0.1:1/none');
+
+  const response = await request(createApp(unreachable, appConfig)).get(
+    '/health'
+  );
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({ status: 'ok' });
+});
+
 test('a body that is not JSON answers 400', async () => {
   const response = await request(app)
     .post('/owner/contact-links')
@@ -84,6 +95,7 @@ test('the OpenAPI document lists every endpoint', async () => {
         .flatMap(path => crud(`/owner/${path}`))
         // * Technologies are listed by name, so they have no order of their own.
         .filter(operation => operation !== 'put /owner/technologies/order'),
+      'get /health',
       'get /owner/me',
       'get /owner/export',
       'get /owner/simple-icons',

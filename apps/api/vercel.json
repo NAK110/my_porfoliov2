@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "outputDirectory": "dist",
+  "functions": {
+    "dist/index.js": {
+      "includeFiles": "../../node_modules/.pnpm/swagger-ui-dist@*/node_modules/swagger-ui-dist/*.{js,css,png,html}"
+    }
+  }
+}

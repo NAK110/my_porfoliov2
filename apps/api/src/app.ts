@@ -58,6 +58,10 @@ export function createApp(db: Db, config: AppConfig) {
     response.json(openApiDocument);
   });
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+  // * No query, so that an uptime monitor does not keep the Neon database awake.
+  app.get('/health', (_request, response) => {
+    response.json({ status: 'ok' });
+  });
   app.use(authRoutes(auth));
   app.use(profileRoutes(db));
   app.use(sectionRoutes(db));

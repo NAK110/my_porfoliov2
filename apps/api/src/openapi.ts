@@ -106,6 +106,7 @@ for (const [path, answers] of [
 
 const upload = z.object({ file: z.string().openapi({ format: 'binary' }) });
 
+describe('get', '/health', { answers: z.object({ status: z.literal('ok') }) });
 describe('get', '/owner/me', { answers: contracts.ownerSchema });
 describe('get', '/owner/export', { answers: contracts.exportSchema });
 
