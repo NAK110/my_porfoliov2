@@ -5,7 +5,7 @@ import {
   type PersonalProjectEdit,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -39,7 +39,7 @@ export function personalProjectRoutes(db: Db) {
 const positioned = (links: PersonalProjectEdit['links']) =>
   links.map((link, position) => ({ ...link, position }));
 
-export async function listPersonalProjects(db: Db) {
+export async function listPersonalProjects(db: DbClient) {
   return ownerPersonalProjectsSchema.parse(
     await db.personalProject.findMany({
       orderBy: inOrder,

@@ -1,4 +1,4 @@
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 
 const projects = [
   {
@@ -43,9 +43,7 @@ const projects = [
   },
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedPersonalProjects(db: Db) {
-  if (await db.personalProject.count()) return;
+export async function seedPersonalProjects(db: DbClient) {
   for (const [position, { links, ...project }] of projects.entries()) {
     await db.personalProject.create({
       data: {

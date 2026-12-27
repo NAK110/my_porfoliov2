@@ -1,4 +1,4 @@
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 
 const achievements = [
   {
@@ -10,9 +10,7 @@ const achievements = [
   },
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedAchievements(db: Db) {
-  if (await db.achievement.count()) return;
+export async function seedAchievements(db: DbClient) {
   await db.achievement.createMany({
     data: achievements.map((entry, position) => ({ ...entry, position })),
   });

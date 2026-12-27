@@ -1,22 +1,22 @@
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 import type { FileStorage } from '../../shared/storage';
 import { icons, storeFile } from '../../shared/upload';
 
 // * What other modules may read of a technology.
-export function findTechnologies(db: Db, ids: number[]) {
+export function findTechnologies(db: DbClient, ids: number[]) {
   return db.technology.findMany({
     where: { id: { in: ids } },
     select: { id: true, name: true },
   });
 }
 
-export function listTechnologies(db: Db) {
+export function listTechnologies(db: DbClient) {
   return db.technology.findMany({ orderBy: { name: 'asc' } });
 }
 
 // * Answers the id of each name, adding those not yet listed. They join no skill group.
 export async function ensureTechnologies(
-  db: Db,
+  db: DbClient,
   storage: FileStorage,
   wanted: { name: string; simpleIcon?: string; file?: Buffer }[]
 ) {

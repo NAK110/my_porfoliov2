@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 import type { FileStorage } from '../../shared/storage';
 import { icons, storeFile } from '../../shared/upload';
 
@@ -52,36 +52,30 @@ const groups: [string, [string, string?][]][] = [
   ],
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedSkills(db: Db, storage: FileStorage) {
-  if ((await db.technology.count()) || (await db.skillGroup.count())) return;
-
+export async function seedSkills(db: DbClient, storage: FileStorage) {
   const logo = await readFile(
     new URL('../../../seed-assets/aws.png', import.meta.url)
   );
   const awsUrl = await storeFile(storage, 'technology', icons, logo);
   if (!awsUrl) throw new Error('aws.png is not a file the API accepts');
 
-  // * All or nothing: a half-filled list would be left alone by the next run.
-  await db.$transaction(
-    groups.map(([name, technologies], position) =>
-      db.skillGroup.create({
-        data: {
-          name,
-          position,
-          technologies: {
-            create: technologies.map(([technology, simpleIcon], index) => ({
-              position: index,
-              technology: {
-                create: {
-                  name: technology,
-                  ...(simpleIcon ? { simpleIcon } : { iconUrl: awsUrl }),
-                },
+  for (const [position, [name, technologies]] of groups.entries()) {
+    await db.skillGroup.create({
+      data: {
+        name,
+        position,
+        technologies: {
+          create: technologies.map(([technology, simpleIcon], index) => ({
+            position: index,
+            technology: {
+              create: {
+                name: technology,
+                ...(simpleIcon ? { simpleIcon } : { iconUrl: awsUrl }),
               },
-            })),
-          },
+            },
+          })),
         },
-      })
-    )
-  );
+      },
+    });
+  }
 }

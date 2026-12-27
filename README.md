@@ -121,4 +121,4 @@ All content is edited in the Portal, the app in `apps/admin`. Run it with `pnpm 
 - **Download all content** saves everything, hidden Entries included, as one JSON file. Files are listed by address. There is no import.
 - The résumé is a separate file. Upload a new one when the content changes.
 - Company work describes what a product does, my part and the tech stack. It leaves out business rules and infrastructure details.
-- The seed script fills only what is missing, so it does not overwrite your edits.
+- The seed script does nothing to a database that already has content, so it never overwrites your edits or restores a list you emptied.

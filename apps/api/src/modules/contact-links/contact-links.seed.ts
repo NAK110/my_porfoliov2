@@ -1,4 +1,4 @@
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 
 const links = [
   { label: 'GitHub', url: 'https://github.com/NAK110' },
@@ -9,9 +9,7 @@ const links = [
   { label: 'Telegram', url: 'https://t.me/vathanakkosal' },
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedContactLinks(db: Db) {
-  if (await db.contactLink.count()) return;
+export async function seedContactLinks(db: DbClient) {
   await db.contactLink.createMany({
     data: links.map((link, position) => ({ ...link, position })),
   });

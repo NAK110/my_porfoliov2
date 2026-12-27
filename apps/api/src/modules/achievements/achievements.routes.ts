@@ -5,7 +5,7 @@ import {
   type AchievementEdit,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -35,7 +35,7 @@ export function achievementRoutes(db: Db) {
   return router;
 }
 
-export async function listAchievements(db: Db) {
+export async function listAchievements(db: DbClient) {
   return ownerAchievementsSchema.parse(
     await db.achievement.findMany({ orderBy: inOrder })
   );

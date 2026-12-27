@@ -5,7 +5,7 @@ import {
   rolesSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -85,7 +85,7 @@ export function roleRoutes(db: Db) {
   return router;
 }
 
-export async function listRoles(db: Db) {
+export async function listRoles(db: DbClient) {
   return ownerRolesSchema.parse(await db.role.findMany({ orderBy: inOrder }));
 }
 

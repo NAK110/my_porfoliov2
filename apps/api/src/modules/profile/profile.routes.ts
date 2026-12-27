@@ -1,12 +1,12 @@
 import { profileEditSchema, profileSchema } from '@portfolio/contracts';
 import { Router } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { images, pdfs, receiveFile, storeFile } from '../../shared/upload';
 
-export function readProfile(db: Db) {
+export function readProfile(db: DbClient) {
   return db.profile.findUnique({ where: { id: 1 } });
 }
 

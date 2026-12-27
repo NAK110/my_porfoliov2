@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 import type { FileStorage } from '../../shared/storage';
 import { images, storeFile } from '../../shared/upload';
 
@@ -34,10 +34,7 @@ const roles = [
   },
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedRoles(db: Db, storage: FileStorage) {
-  if (await db.role.count()) return;
-
+export async function seedRoles(db: DbClient, storage: FileStorage) {
   const data = [];
   for (const [position, role] of roles.entries()) {
     const content = await readFile(

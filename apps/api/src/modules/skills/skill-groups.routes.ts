@@ -5,7 +5,7 @@ import {
   technologyStripSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -69,7 +69,7 @@ export function skillRoutes(db: Db) {
   return router;
 }
 
-export async function listSkillGroups(db: Db) {
+export async function listSkillGroups(db: DbClient) {
   const groups = await db.skillGroup.findMany({
     orderBy: inOrder,
     include: { technologies: { orderBy: byPosition } },

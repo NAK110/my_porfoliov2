@@ -5,7 +5,7 @@ import {
   type EducationEdit,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -35,7 +35,7 @@ export function educationRoutes(db: Db) {
   return router;
 }
 
-export async function listEducation(db: Db) {
+export async function listEducation(db: DbClient) {
   return ownerEducationListSchema.parse(
     await db.education.findMany({ orderBy: inOrder })
   );

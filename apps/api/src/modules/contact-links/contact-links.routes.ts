@@ -4,7 +4,7 @@ import {
   ownerContactLinksSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import {
   inOrder,
@@ -29,7 +29,7 @@ export function contactLinkRoutes(db: Db) {
   return router;
 }
 
-export async function listContactLinks(db: Db) {
+export async function listContactLinks(db: DbClient) {
   return ownerContactLinksSchema.parse(
     await db.contactLink.findMany({ orderBy: inOrder })
   );

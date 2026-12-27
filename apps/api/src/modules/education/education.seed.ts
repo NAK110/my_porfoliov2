@@ -1,4 +1,4 @@
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 
 const education = [
   {
@@ -17,9 +17,7 @@ const education = [
   },
 ];
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedEducation(db: Db) {
-  if (await db.education.count()) return;
+export async function seedEducation(db: DbClient) {
   await db.education.createMany({
     data: education.map((entry, position) => ({ ...entry, position })),
   });
