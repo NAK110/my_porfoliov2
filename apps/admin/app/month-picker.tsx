@@ -13,8 +13,8 @@ import { cn, touch } from '@/lib/utils';
 
 // * Built from local parts: parsing "YYYY-MM" reads it as UTC, which is the month before west of Greenwich.
 function dateOf(month: string) {
-  const [year, number] = month.split('-').map(Number);
-  return new Date(year!, number! - 1);
+  const [year, number = 1] = month.split('-').map(Number);
+  return new Date(year!, number - 1);
 }
 
 const monthOf = (date: Date) =>
@@ -23,13 +23,14 @@ const monthOf = (date: Date) =>
 const earliest = new Date(2000, 0);
 const latest = new Date(new Date().getFullYear() + 1, 11);
 
-// * A month as YYYY-MM, chosen on a calendar. An empty string is no month.
+// * A month as YYYY-MM, chosen on a calendar. With `allowYear` it may also be a year as YYYY.\n// * An empty string is no date.
 export function MonthPicker({
   id,
   label,
   value,
   onChange,
   clearable = false,
+  allowYear = false,
   error,
 }: {
   id: string;
@@ -37,10 +38,16 @@ export function MonthPicker({
   value: string;
   onChange: (value: string) => void;
   clearable?: boolean;
+  allowYear?: boolean;
   error?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const selected = value ? dateOf(value) : undefined;
+  const yearOnly = value.length === 4;
+  const selected = value && !yearOnly ? dateOf(value) : undefined;
+  // * The month on display, so that "year only" takes the year being looked at.
+  const [shown, setShown] = useState(() =>
+    value ? dateOf(value) : new Date()
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -68,7 +75,7 @@ export function MonthPicker({
                   month: 'short',
                   year: 'numeric',
                 })
-              : 'Pick a month'}
+              : value || (allowYear ? 'Pick a date' : 'Pick a month')}
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="start">
             <Calendar
@@ -76,7 +83,8 @@ export function MonthPicker({
               captionLayout="dropdown"
               startMonth={earliest}
               endMonth={latest}
-              defaultMonth={selected}
+              month={shown}
+              onMonthChange={setShown}
               selected={selected}
               onSelect={(_selected, day) => {
                 onChange(monthOf(day));
@@ -86,6 +94,20 @@ export function MonthPicker({
             <p className="px-3 pb-2 text-xs text-muted-foreground">
               Pick any day. Only the month is kept.
             </p>
+            {allowYear && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className={cn('mx-3 mb-2', touch)}
+                onClick={() => {
+                  onChange(String(shown.getFullYear()));
+                  setOpen(false);
+                }}
+              >
+                Use {shown.getFullYear()} without a month
+              </Button>
+            )}
           </PopoverContent>
         </Popover>
         {clearable && value && (

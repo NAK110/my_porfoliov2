@@ -15,6 +15,8 @@ beforeEach(async () => {
   await db.skillGroup.deleteMany();
   await db.technology.deleteMany();
   await db.role.deleteMany();
+  await db.education.deleteMany();
+  await db.achievement.deleteMany();
 });
 afterAll(() => db.$disconnect());
 
@@ -196,4 +198,43 @@ test('keeps Roles that are already there', async () => {
   const { body } = await request(app).get('/roles');
   expect(body).toHaveLength(2);
   expect(storage.stored).toEqual([]);
+});
+
+test("loads today's Education and Achievements", async () => {
+  await seed(db, fakeStorage());
+
+  const education = await request(app).get('/education');
+  const achievements = await request(app).get('/achievements');
+
+  expect(education.body).toMatchObject([
+    {
+      title: 'BSc in Computer Science',
+      startDate: '2022-01',
+      endDate: '2025-08',
+    },
+    {
+      institution: 'Australian Centre of Education',
+      startDate: '2018',
+      endDate: '2021',
+    },
+  ]);
+  expect(achievements.body).toMatchObject([
+    {
+      title: 'Seed funding, 5th Bandos Digital Startup Competition',
+      date: '2024',
+    },
+  ]);
+});
+
+test('keeps Education and Achievements that are already there', async () => {
+  await seed(db, fakeStorage());
+  await db.education.deleteMany({ where: { startDate: '2018' } });
+  await db.achievement.updateMany({ data: { title: 'Edited' } });
+
+  await seed(db, fakeStorage());
+
+  expect((await request(app).get('/education')).body).toHaveLength(1);
+  expect((await request(app).get('/achievements')).body).toMatchObject([
+    { title: 'Edited' },
+  ]);
 });

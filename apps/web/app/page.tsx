@@ -7,13 +7,14 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
-  achievements,
   companyWork,
   companyWorkOrganisation,
-  education,
   personalProjects,
 } from '@/lib/content';
+import { getAchievements } from '@/lib/achievements';
 import { getContactLinks } from '@/lib/contact-links';
+import { dateName, periodName } from '@/lib/dates';
+import { getEducation } from '@/lib/education';
 import { getProfile } from '@/lib/profile';
 import { getRoles, periodOf } from '@/lib/roles';
 import { getSkills } from '@/lib/skills';
@@ -143,12 +144,15 @@ function Row({
 }
 
 export default async function Home() {
-  const [profile, contactLinks, skills, roles] = await Promise.all([
-    getProfile(),
-    getContactLinks(),
-    getSkills(),
-    getRoles(),
-  ]);
+  const [profile, contactLinks, skills, roles, education, achievements] =
+    await Promise.all([
+      getProfile(),
+      getContactLinks(),
+      getSkills(),
+      getRoles(),
+      getEducation(),
+      getAchievements(),
+    ]);
   // * After a promotion there are two, and the block belongs to the one still held.
   const atEmployer = roles.filter(
     role => role.organisation === companyWorkOrganisation
@@ -350,29 +354,33 @@ export default async function Home() {
           </dl>
         </Section>
 
-        <Section id="education" title="Education" order={5}>
-          {education.map(item => (
-            <Row
-              key={item.title}
-              title={item.title}
-              href={item.href}
-              detail={item.institution}
-              period={item.period}
-            />
-          ))}
-        </Section>
+        {education.length > 0 && (
+          <Section id="education" title="Education" order={5}>
+            {education.map(item => (
+              <Row
+                key={item.id}
+                title={item.title}
+                href={item.url ?? undefined}
+                detail={item.institution}
+                period={periodName(item.startDate, item.endDate)}
+              />
+            ))}
+          </Section>
+        )}
 
-        <Section id="achievements" title="Achievements" order={6}>
-          {achievements.map(item => (
-            <Row
-              key={item.title}
-              title={item.title}
-              href={item.href}
-              detail={item.organization}
-              period={item.date}
-            />
-          ))}
-        </Section>
+        {achievements.length > 0 && (
+          <Section id="achievements" title="Achievements" order={6}>
+            {achievements.map(item => (
+              <Row
+                key={item.id}
+                title={item.title}
+                href={item.url ?? undefined}
+                detail={item.organisation}
+                period={dateName(item.date)}
+              />
+            ))}
+          </Section>
+        )}
       </main>
     </>
   );

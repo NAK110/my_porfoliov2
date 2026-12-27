@@ -1,6 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
 import {
+  achievementOwnerRoutes,
+  achievementRoutes,
+} from './modules/achievements';
+import {
   authRoutes,
   createAuth,
   ownerRouter,
@@ -10,6 +14,7 @@ import {
   contactLinkOwnerRoutes,
   contactLinkRoutes,
 } from './modules/contact-links';
+import { educationOwnerRoutes, educationRoutes } from './modules/education';
 import { profileOwnerRoutes, profileRoutes } from './modules/profile';
 import { roleOwnerRoutes, roleRoutes } from './modules/roles';
 import { skillOwnerRoutes, skillRoutes } from './modules/skills';
@@ -33,6 +38,8 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(contactLinkRoutes(db));
   app.use(skillRoutes(db));
   app.use(roleRoutes(db));
+  app.use(educationRoutes(db));
+  app.use(achievementRoutes(db));
 
   const owner = ownerRouter(auth, config.ownerGithubId);
   const refreshSite = createSiteRefresh(config);
@@ -40,6 +47,8 @@ export function createApp(db: Db, config: AppConfig) {
   owner.use(contactLinkOwnerRoutes(db, refreshSite));
   owner.use(skillOwnerRoutes(db, refreshSite, config.storage));
   owner.use(roleOwnerRoutes(db, refreshSite, config.storage));
+  owner.use(educationOwnerRoutes(db, refreshSite));
+  owner.use(achievementOwnerRoutes(db, refreshSite));
   app.use('/owner', owner);
 
   return app;

@@ -1,5 +1,6 @@
 import { rolesSchema, type Role } from '@portfolio/contracts';
 import { cacheLife, cacheTag } from 'next/cache';
+import { periodName } from './dates';
 
 export async function getRoles() {
   'use cache';
@@ -15,16 +16,6 @@ export async function getRoles() {
   return rolesSchema.parse(await response.json());
 }
 
-// * en-US, because en-GB abbreviates September as "Sept".
-const monthFormat = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-
-const monthName = (month: string) =>
-  monthFormat.format(new Date(`${month}-01`));
-
 export function periodOf({ startMonth, endMonth }: Role) {
-  return `${monthName(startMonth)} to ${endMonth ? monthName(endMonth) : 'present'}`;
+  return periodName(startMonth, endMonth);
 }

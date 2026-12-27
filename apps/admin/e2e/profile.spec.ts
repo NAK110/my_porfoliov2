@@ -302,6 +302,78 @@ test('the Owner manages Roles', async ({ page, context }) => {
   await expect(others.getByText(organisation)).toBeHidden();
 });
 
+test('the Owner manages Education and Achievements', async ({
+  page,
+  context,
+}) => {
+  const stamp = Date.now();
+  const degree = `Degree ${stamp}`;
+  const prize = `Prize ${stamp}`;
+  const site = await context.newPage();
+  await signIn(page);
+  await page.goto(portalUrl);
+
+  const education = page.getByRole('region', { name: 'Education' });
+  const newEducation = education.locator('form').last();
+  await newEducation.getByLabel('Title').fill(degree);
+  await newEducation.getByLabel('Institution').fill('Night School');
+  // * A year without a month, taken from the year on display.
+  await newEducation.getByRole('button', { name: /^Start/ }).click();
+  const calendar = page.locator('[data-slot="calendar"]');
+  await calendar.getByRole('combobox', { name: /year/i }).selectOption('2019');
+  await page.getByRole('button', { name: 'Use 2019 without a month' }).click();
+  await expect(calendar).toBeHidden();
+  await pickMonth(
+    page,
+    newEducation.getByRole('button', { name: /^End/ }),
+    'May',
+    '2021'
+  );
+  await newEducation.getByRole('button', { name: 'Add Education' }).click();
+  const addedDegree = education.getByRole('listitem', { name: degree });
+  await expect(addedDegree).toBeVisible();
+
+  const achievements = page.getByRole('region', { name: 'Achievements' });
+  const newAchievement = achievements.locator('form').last();
+  await newAchievement.getByLabel('Title').fill(prize);
+  await newAchievement.getByLabel('Organisation').fill('Royal Society');
+  await pickMonth(
+    page,
+    newAchievement.getByRole('button', { name: /^Date/ }),
+    'Jun',
+    '2023'
+  );
+  await newAchievement.getByRole('button', { name: 'Add Achievement' }).click();
+  const addedPrize = achievements.getByRole('listitem', { name: prize });
+  await expect(addedPrize).toBeVisible();
+
+  await site.goto(siteUrl);
+  await expect(site.locator('#education').getByText(degree)).toBeVisible();
+  await expect(
+    site.locator('#education').getByText('2019 to May 2021')
+  ).toBeVisible();
+  await expect(site.locator('#achievements').getByText(prize)).toBeVisible();
+  await expect(
+    site.locator('#achievements').getByText('Jun 2023')
+  ).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  const question = page.getByRole('alertdialog');
+  for (const added of [addedDegree, addedPrize]) {
+    await added.locator('summary').click();
+    await added.getByRole('button', { name: /^Delete/ }).click();
+    await question.getByRole('button', { name: 'Delete' }).click();
+    await expect(added).toBeHidden();
+  }
+  await site.reload();
+  await expect(site.getByText(degree)).toBeHidden();
+  await expect(site.getByText(prize)).toBeHidden();
+});
+
 test('the site refuses to refresh without the secret', async ({ request }) => {
   const response = await request.post(`${siteUrl}/api/revalidate`, {
     headers: { authorization: 'Bearer wrong' },
