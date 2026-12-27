@@ -683,6 +683,7 @@ test('the Owner manages Company work', async ({ page, context }) => {
   const added = section.getByRole('row', { name });
   await moveUp(page, section, name);
   await expect(rows(section).nth(3)).toHaveAccessibleName(name);
+  await expect(section.getByText(saved)).toBeVisible();
   await site.reload();
   await expect(employer.getByText('Reads punched cards.')).toBeVisible();
   await expect(employer.getByRole('heading', { level: 3 }).nth(3)).toHaveText(
@@ -764,6 +765,7 @@ test('the Owner reorders and hides Sections', async ({
   await expect(sections.getByRole('listitem').nth(2)).toHaveAccessibleName(
     'Personal projects'
   );
+  await expect(sections.getByRole('status').last()).toHaveText(saved);
   await site.reload();
   await expect(headings).toHaveText([
     'Delightech',
