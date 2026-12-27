@@ -1,6 +1,6 @@
 import { createApp } from './app';
-import { createDb } from './db';
-import { requireEnv } from './env';
+import { createDb } from './shared/db';
+import { requireEnv } from './shared/env';
 
 const port = Number(process.env.PORT ?? 4000);
 

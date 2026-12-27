@@ -76,7 +76,8 @@ apps/web/          the public site
   public/          portrait, résumé, favicons
 apps/api/          the API
   prisma/          database schema and migrations
-  src/             endpoints and seed script
+  src/modules/     one folder per domain, see docs/adr/0004
+  src/shared/      database client and environment
   test/            tests over HTTP against a real PostgreSQL
 packages/contracts/  request and response schemas
 docs/adr/          architecture decisions

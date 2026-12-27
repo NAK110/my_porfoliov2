@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app';
-import { createDb } from '../src/db';
+import { createDb } from '../src/shared/db';
 import { seed } from '../src/seed';
 
 const db = createDb(inject('databaseUrl'));

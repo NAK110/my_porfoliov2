@@ -1,5 +1,5 @@
-import { createDb } from './db';
-import { requireEnv } from './env';
+import { createDb } from './shared/db';
+import { requireEnv } from './shared/env';
 import { seed } from './seed';
 
 const db = createDb(requireEnv('DATABASE_URL'));

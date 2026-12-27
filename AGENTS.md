@@ -2,6 +2,8 @@
 
 A pnpm and Turborepo monorepo. The public Next.js site is in `apps/web`. Before writing code there, read `apps/web/AGENTS.md`.
 
+The API in `apps/api` is a modular monolith. Follow `docs/adr/0004-modular-monolith-api.md` when adding to it.
+
 ## Agent skills
 
 ### Issue tracker
