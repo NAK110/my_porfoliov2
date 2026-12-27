@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { apiUrl, portalUrl, siteUrl } from './urls';
 
 // * Matches the Owner id in apps/api/test/config.ts.
@@ -201,6 +201,23 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   await expect(skills.getByText(groupName)).toBeHidden();
 });
 
+async function pickMonth(
+  page: Page,
+  trigger: Locator,
+  month: string,
+  year: string
+) {
+  await trigger.click();
+  const calendar = page.locator('[data-slot="calendar"]');
+  await calendar.getByRole('combobox', { name: /year/i }).selectOption(year);
+  await calendar
+    .getByRole('combobox', { name: /month/i })
+    .selectOption({ label: month });
+  await calendar.getByRole('button', { name: / 15th, / }).click();
+  await expect(calendar).toBeHidden();
+  await expect(trigger).toContainText(`${month} ${year}`);
+}
+
 test('the Owner manages Roles', async ({ page, context }) => {
   const stamp = Date.now();
   const organisation = `Engines ${stamp}`;
@@ -213,7 +230,19 @@ test('the Owner manages Roles', async ({ page, context }) => {
 
   await form.getByLabel('Organisation').fill(organisation);
   await form.getByLabel('Title').fill('Engineer');
-  await form.getByLabel('Start month').fill('2024-03');
+  await pickMonth(
+    page,
+    form.getByRole('button', { name: /^Start month/ }),
+    'Mar',
+    '2024'
+  );
+  await pickMonth(
+    page,
+    form.getByRole('button', { name: /^End month/ }),
+    'May',
+    '2025'
+  );
+  await form.getByRole('button', { name: 'Clear End month' }).click();
   await form.getByRole('button', { name: 'Add Role' }).click();
   const added = roles.getByRole('listitem', { name: organisation });
   await expect(added).toBeVisible();

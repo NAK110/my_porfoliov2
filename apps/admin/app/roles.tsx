@@ -25,6 +25,7 @@ import {
 } from '@/lib/api';
 import { touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
+import { MonthPicker } from './month-picker';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
 
 type Saved = Awaited<ReturnType<typeof addRole>>;
@@ -314,6 +315,18 @@ function RoleForm({
         {fields.map(({ name, label, type }) => (
           <form.Field key={name} name={name}>
             {field => {
+              if (type === 'month') {
+                return (
+                  <MonthPicker
+                    id={`${id}-${name}`}
+                    label={label}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    clearable={name === 'endMonth'}
+                    error={errors[name]}
+                  />
+                );
+              }
               const props = {
                 id: `${id}-${name}`,
                 value: field.state.value,
