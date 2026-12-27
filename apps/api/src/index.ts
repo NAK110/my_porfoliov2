@@ -4,6 +4,14 @@ import { requireEnv } from './shared/env';
 
 const port = Number(process.env.PORT ?? 4000);
 
-createApp(createDb(requireEnv('DATABASE_URL'))).listen(port, () => {
+createApp(createDb(requireEnv('DATABASE_URL')), {
+  apiUrl: requireEnv('BETTER_AUTH_URL'),
+  portalUrl: requireEnv('PORTAL_URL'),
+  secret: requireEnv('BETTER_AUTH_SECRET'),
+  githubClientId: requireEnv('GITHUB_CLIENT_ID'),
+  githubClientSecret: requireEnv('GITHUB_CLIENT_SECRET'),
+  ownerGithubId: requireEnv('OWNER_GITHUB_ID'),
+  cookieDomain: process.env.COOKIE_DOMAIN,
+}).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });

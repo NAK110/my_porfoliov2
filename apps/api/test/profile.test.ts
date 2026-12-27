@@ -2,9 +2,10 @@ import request from 'supertest';
 import { afterAll, beforeEach, expect, inject, test } from 'vitest';
 import { createApp } from '../src/app';
 import { createDb } from '../src/shared/db';
+import { authConfig } from './config';
 
 const db = createDb(inject('databaseUrl'));
-const app = createApp(db);
+const app = createApp(db, authConfig);
 
 beforeEach(async () => {
   await db.profile.deleteMany();

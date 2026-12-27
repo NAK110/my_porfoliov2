@@ -3,7 +3,7 @@
   "tasks": {
     "build": {
       "cache": false,
-      "env": ["API_URL"]
+      "env": ["API_URL", "NEXT_PUBLIC_API_URL"]
     },
     "typecheck": {
       "outputs": []

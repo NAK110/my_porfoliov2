@@ -11,6 +11,7 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 - Tailwind CSS 4, with shadcn/ui on Base UI
 - Express 5, Prisma 7 and PostgreSQL for the API, with Zod schemas shared between the API and the site
 - pnpm workspaces and Turborepo
+- Better Auth for the Portal's GitHub sign-in
 - Vitest, Supertest and Testcontainers for API tests
 - Oxlint, Prettier, Husky and `lint-staged`
 
@@ -37,13 +38,15 @@ docker run -d --name portfolio-db -p 5433:5432 \
 
 cp apps/api/.env.example apps/api/.env
 cp apps/web/.env.example apps/web/.env.local
+cp apps/admin/.env.example apps/admin/.env.local
 
+# * Before starting, fill in the sign-in settings in apps/api/.env. The file says where each comes from.
 pnpm --filter api db:migrate
 pnpm --filter api db:seed
 pnpm dev
 ```
 
-The site runs at `http://localhost:3000` and the API at `http://localhost:4000`.
+The site runs at `http://localhost:3000`, the Portal at `http://localhost:3001` and the API at `http://localhost:4000`.
 
 To use a hosted database such as a Neon branch, skip `docker run` and set `DATABASE_URL` in `apps/api/.env`.
 
@@ -55,9 +58,9 @@ Run these from the repository root.
 
 | Command          | What it does                               |
 | ---------------- | ------------------------------------------ |
-| `pnpm dev`       | Starts the site and API                    |
+| `pnpm dev`       | Starts the site, Portal and API            |
 | `pnpm build`     | Builds for production                      |
-| `pnpm start`     | Starts the API and built site              |
+| `pnpm start`     | Starts the API, built site and Portal      |
 | `pnpm test`      | Runs the API tests, needs Docker           |
 | `pnpm lint`      | Runs Oxlint on the whole repository        |
 | `pnpm lint:fix`  | Fixes what Oxlint can                      |
@@ -74,6 +77,7 @@ apps/web/          the public site
   components/      theme toggle, technology strip, social icons, ui/ primitives
   lib/             page content and utilities
   public/          portrait, résumé, favicons
+apps/admin/        the Portal, where the Owner edits content
 apps/api/          the API
   prisma/          database schema and migrations
   src/modules/     one folder per domain, see docs/adr/0004

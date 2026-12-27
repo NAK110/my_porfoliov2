@@ -13,3 +13,9 @@ export const profileSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+
+export const ownerSchema = z.object({
+  name: z.string().min(1),
+});
+
+export type Owner = z.infer<typeof ownerSchema>;
