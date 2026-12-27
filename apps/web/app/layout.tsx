@@ -84,7 +84,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <InlineScript html={themeScript} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }}
+          dangerouslySetInnerHTML={{
+            // * Escaped, so that no text can close the script tag and start markup.
+            // * node_modules/next/dist/docs/app/guides/json-ld.md
+            __html: JSON.stringify(person).replace(/</g, '\\u003c'),
+          }}
         />
       </head>
       <body className="min-h-full">{children}</body>
