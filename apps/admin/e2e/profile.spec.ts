@@ -146,6 +146,81 @@ test('an ended session sends the Owner to sign in', async ({
   await expect(page).toHaveURL(`${portalUrl}/sign-in`);
 });
 
+test('leaving a changed form asks first', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`${portalUrl}/roles`);
+  await page.getByRole('link', { name: 'Edit Delightech' }).click();
+  const rolePage = /\/roles\/\d+$/;
+  await expect(page).toHaveURL(rolePage);
+  const title = page.getByLabel('Title');
+  const stored = await title.inputValue();
+
+  const asked: string[] = [];
+  let discard = false;
+  page.on('dialog', dialog => {
+    asked.push(dialog.message());
+    void (discard ? dialog.accept() : dialog.dismiss());
+  });
+  const question = 'Discard your unsaved changes?';
+  const stays = async (times: number) => {
+    await expect.poll(() => asked.length).toBe(times);
+    await expect(page).toHaveURL(rolePage);
+    await expect(title).toHaveValue('Half typed');
+  };
+  // * Whether closing or reloading the tab would be questioned.
+  const guarded = () =>
+    page.evaluate(
+      () =>
+        !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    );
+
+  await title.fill('Half typed');
+  expect(await guarded()).toBe(true);
+  await page.getByRole('link', { name: 'Add Company work' }).click();
+  await stays(1);
+  await page.getByRole('link', { name: 'Roles', exact: true }).click();
+  await stays(2);
+  await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Profile' }).click();
+  await stays(3);
+  await page.evaluate(() => history.back());
+  await stays(4);
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await stays(5);
+  expect(asked).toEqual(Array(5).fill(question));
+
+  // * Typed back to what is stored, so there is nothing to lose.
+  await title.fill(stored);
+  expect(await guarded()).toBe(false);
+  await choose(page, 'Profile');
+  expect(asked).toHaveLength(5);
+
+  discard = true;
+  await page.getByLabel('Headline').fill('Half typed');
+  await choose(page, 'Education');
+  expect(asked).toHaveLength(6);
+});
+
+test('a saved form lets the Owner leave without asking', async ({ page }) => {
+  await signIn(page);
+  await page.goto(`${portalUrl}/profile`);
+  const location = page.getByLabel('Location');
+  const stored = await location.inputValue();
+  const asked: string[] = [];
+  page.on('dialog', dialog => {
+    asked.push(dialog.message());
+    void dialog.dismiss();
+  });
+
+  // * Stored trimmed, which the form then shows.
+  await location.fill(`${stored}  `);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText(saved)).toBeVisible();
+  await choose(page, 'Education');
+  expect(asked).toEqual([]);
+});
+
 test('the Owner edits the Profile and sees the change on the site', async ({
   page,
   context,
@@ -555,6 +630,8 @@ test('a slow add neither repeats nor pulls the Owner back', async ({
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Summary').fill('Takes its time.');
   await page.getByRole('button', { name: 'Add project' }).click();
+  // * Still unsaved until the API answers, so leaving is questioned.
+  page.once('dialog', dialog => void dialog.accept());
   await choose(page, 'Education');
   const answered = page.waitForResponse(
     response => response.request().method() === 'POST'

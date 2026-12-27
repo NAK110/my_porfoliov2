@@ -7,9 +7,8 @@ import {
   type OwnerRole,
   type OwnerTechnology,
 } from '@portfolio/contracts';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -37,6 +36,7 @@ import { FormRows } from './form-rows';
 import { PortalPage } from './portal-page';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 import { useTechnologies } from './technologies';
+import { PortalLink, useUnsavedWarning } from './unsaved';
 
 type Saved = Awaited<ReturnType<typeof addCompanyWork>>;
 
@@ -87,12 +87,12 @@ export function CompanyWorkList({ role }: { role: OwnerRole }) {
         <h2 id="company-work-title" className="font-medium">
           Company work
         </h2>
-        <Link
+        <PortalLink
           href={`/roles/${role.id}/company-work/new`}
           className={cn(buttonVariants({ size: 'lg' }), touch)}
         >
           Add Company work
-        </Link>
+        </PortalLink>
       </div>
       <p className="text-sm text-muted-foreground">
         A Role with visible Company work is shown in full.
@@ -257,6 +257,7 @@ function WorkForm({
       },
     },
   });
+  useUnsavedWarning(useStore(form.store, state => !state.isDefaultValue));
   const errors: Errors = fieldErrorsOf(save.error);
   const wrong = (prefix: string) =>
     Object.keys(errors).some(key => key.split('.')[0] === prefix);

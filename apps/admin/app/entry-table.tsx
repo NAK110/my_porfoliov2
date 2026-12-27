@@ -2,7 +2,6 @@
 
 import { arrayMove } from '@dnd-kit/sortable';
 import { Pencil } from 'lucide-react';
-import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -17,6 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { SortableList, SortableRow, type RowSorting } from './sortable';
+import { PortalLink } from './unsaved';
 
 type Entry = { id: number; hidden?: boolean };
 
@@ -78,7 +78,7 @@ export function EntryTable<Item extends Entry>({
         <TableCell className="w-0">
           <div className="flex justify-end gap-1">
             {typeof target === 'string' ? (
-              <Link
+              <PortalLink
                 href={target}
                 aria-label={`Edit ${name}`}
                 className={cn(
@@ -87,7 +87,7 @@ export function EntryTable<Item extends Entry>({
                 )}
               >
                 <Pencil />
-              </Link>
+              </PortalLink>
             ) : (
               <Button
                 type="button"

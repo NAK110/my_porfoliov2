@@ -1,7 +1,7 @@
 'use client';
 
 import { profileEditSchema, type ProfileEdit } from '@portfolio/contracts';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { getProfile, saveProfile } from '@/lib/api';
 import { fieldErrorsOf, SaveResult, useSave } from './save';
+import { useUnsavedWarning } from './unsaved';
 import { ProfileFiles } from './profile-files';
 import { PortalPage } from './portal-page';
 
@@ -72,6 +73,7 @@ function ProfileForm({ initial }: { initial: ProfileEdit }) {
     // * The last save's messages no longer describe what is on screen.
     listeners: { onChange: () => save.reset() },
   });
+  useUnsavedWarning(useStore(form.store, state => !state.isDefaultValue));
   const fieldErrors = fieldErrorsOf(save.error);
   const wrongLabels = fieldNames
     .filter(name => fieldErrors[name])

@@ -5,9 +5,8 @@ import {
   type OwnerPersonalProject,
   type PersonalProjectEdit,
 } from '@portfolio/contracts';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -27,6 +26,7 @@ import { EntryTable } from './entry-table';
 import { FormRows } from './form-rows';
 import { PortalPage } from './portal-page';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
+import { PortalLink, useUnsavedWarning } from './unsaved';
 
 type Saved = Awaited<ReturnType<typeof addPersonalProject>>;
 type Link = PersonalProjectEdit['links'][number];
@@ -71,12 +71,12 @@ export function PersonalProjectsEditor() {
     <PortalPage
       title="Personal projects"
       action={
-        <Link
+        <PortalLink
           href="/personal-projects/new"
           className={cn(buttonVariants({ size: 'lg' }), touch)}
         >
           Add project
-        </Link>
+        </PortalLink>
       }
     >
       {projects.isPending && <p className="text-muted-foreground">Loading…</p>}
@@ -196,6 +196,7 @@ function ProjectForm({
       },
     },
   });
+  useUnsavedWarning(useStore(form.store, state => !state.isDefaultValue));
   const errors = fieldErrorsOf(save.error);
   const wrongLabels = Object.keys(errors).map(key => {
     const [field, index, name] = key.split('.');

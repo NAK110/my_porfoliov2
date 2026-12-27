@@ -11,7 +11,6 @@ import {
   User,
   Wrench,
 } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Sidebar,
@@ -25,6 +24,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { PortalLink } from '@/app/unsaved';
 
 const groups = [
   {
@@ -87,7 +87,7 @@ export function PortalSidebar() {
                       className="pointer-coarse:h-11"
                       // * The drawer would otherwise stay over the chosen page.
                       onClick={() => setOpenMobile(false)}
-                      render={<Link href={href} />}
+                      render={<PortalLink href={href} />}
                     >
                       <Icon />
                       <span>{name}</span>

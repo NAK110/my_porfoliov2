@@ -6,9 +6,8 @@ import {
   type OwnerRole,
   type RoleEdit,
 } from '@portfolio/contracts';
-import { useForm } from '@tanstack/react-form';
+import { useForm, useStore } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useState } from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -32,6 +31,7 @@ import { EntryTable } from './entry-table';
 import { monthLabel, MonthPicker } from './month-picker';
 import { fieldErrorsOf, inOrder, SaveResult, useListChange } from './save';
 import { PortalPage } from './portal-page';
+import { PortalLink, useUnsavedWarning } from './unsaved';
 
 type Saved = Awaited<ReturnType<typeof addRole>>;
 
@@ -83,12 +83,12 @@ export function RolesEditor() {
       title="Roles"
       description="The first Role without an end month is your current one."
       action={
-        <Link
+        <PortalLink
           href="/roles/new"
           className={cn(buttonVariants({ size: 'lg' }), touch)}
         >
           Add Role
-        </Link>
+        </PortalLink>
       }
     >
       {roles.isPending && <p className="text-muted-foreground">Loading…</p>}
@@ -286,6 +286,7 @@ function RoleForm({
       },
     },
   });
+  useUnsavedWarning(useStore(form.store, state => !state.isDefaultValue));
   const errors = fieldErrorsOf(save.error);
 
   return (
