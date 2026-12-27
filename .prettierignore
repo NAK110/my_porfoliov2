@@ -2,4 +2,8 @@
 node_modules
 pnpm-lock.yaml
 next-env.d.ts
+.turbo
+.impeccable
+# * Google compares the verification file byte for byte.
+google*.html
 AGENTS.md

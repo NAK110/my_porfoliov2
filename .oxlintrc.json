@@ -10,11 +10,12 @@
     "node": true
   },
   "ignorePatterns": [
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-    "node_modules/**"
+    "**/.next/**",
+    "**/out/**",
+    "**/build/**",
+    "**/next-env.d.ts",
+    "**/node_modules/**",
+    "**/.turbo/**"
   ],
   "rules": {
     "nextjs/google-font-display": "warn",
