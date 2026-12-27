@@ -15,7 +15,8 @@
     "**/build/**",
     "**/next-env.d.ts",
     "**/node_modules/**",
-    "**/.turbo/**"
+    "**/.turbo/**",
+    "**/generated/**"
   ],
   "rules": {
     "nextjs/google-font-display": "warn",

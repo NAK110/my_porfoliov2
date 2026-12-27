@@ -1,21 +1,12 @@
 export const site = {
   url: 'https://www.vathanakkosal.site',
-  name: 'Kosal Vathanak',
-  role: 'Full-Stack Developer',
   jobTitle: 'Full-Stack Developer',
   company: 'Delightech',
   companyUrl: 'https://delightech.com.kh',
-  location: 'Phnom Penh, Cambodia',
-  email: 'vathanak110@gmail.com',
-  description:
-    'Kosal Vathanak is a full-stack developer in Phnom Penh who builds APIs, dashboards, websites and payment flows, and keeps them running.',
-  intro:
-    "I'm a full-stack developer who works mostly in TypeScript. I take products from database to screen and keep the servers they run on healthy. My work covers lending systems, company websites, mobile backends, smart parcel lockers and games.",
 };
 
+// * The page adds the résumé and email links from the Profile.
 export const socials = [
-  { label: 'Résumé', href: '/resume.pdf' },
-  { label: 'Email', href: `mailto:${site.email}` },
   { label: 'GitHub', href: 'https://github.com/NAK110' },
   {
     label: 'LinkedIn',

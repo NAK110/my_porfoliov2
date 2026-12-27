@@ -16,6 +16,7 @@ import {
   skills,
   socials,
 } from '@/lib/content';
+import { getProfile } from '@/lib/profile';
 
 const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
 
@@ -141,15 +142,22 @@ function Row({
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const profile = await getProfile();
+  const links = [
+    { label: 'Résumé', href: profile.resume },
+    { label: 'Email', href: `mailto:${profile.email}` },
+    ...socials,
+  ];
+
   return (
     <>
       <ThemeToggle />
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-14 px-6 py-16 sm:py-24">
         <header className="rise flex flex-col gap-5">
           <Image
-            src="/portrait.jpg"
-            alt={site.name}
+            src={profile.portrait}
+            alt={profile.name}
             width={72}
             height={72}
             preload
@@ -157,18 +165,20 @@ export default function Home() {
           />
           <div className="flex flex-col gap-1">
             <h1 className="text-3xl font-semibold tracking-tight">
-              {site.name}
+              {profile.name}
             </h1>
             <p className="text-muted-foreground">
-              {site.role}, {site.location}
+              {profile.headline}, {profile.location}
             </p>
           </div>
-          <p className="text-lg leading-8 text-pretty">{site.intro}</p>
+          <p className="text-lg leading-8 text-pretty">
+            {profile.introduction}
+          </p>
           <nav
             aria-label="Contact"
             className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-sm:[&>:last-child:nth-child(odd)]:col-span-2"
           >
-            {socials.map(link => (
+            {links.map(link => (
               <a
                 key={link.label}
                 href={link.href}

@@ -1,11 +1,18 @@
 import { ImageResponse } from 'next/og';
-import { site } from '@/lib/content';
+import { getProfile } from '@/lib/profile';
 
-export const alt = `${site.name}, ${site.role}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function Image() {
+// * A static `alt` export could not read the Profile.
+export async function generateImageMetadata() {
+  const { name, headline } = await getProfile();
+  return [{ id: 'profile', alt: `${name}, ${headline}`, size, contentType }];
+}
+
+export default async function Image() {
+  const profile = await getProfile();
+
   return new ImageResponse(
     <div
       style={{
@@ -19,9 +26,9 @@ export default function Image() {
         color: '#fafafa',
       }}
     >
-      <div style={{ fontSize: 80 }}>{site.name}</div>
+      <div style={{ fontSize: 80 }}>{profile.name}</div>
       <div style={{ fontSize: 36, color: '#a3a3a3', marginTop: 16 }}>
-        {`${site.role}, ${site.location}`}
+        {`${profile.headline}, ${profile.location}`}
       </div>
     </div>,
     size

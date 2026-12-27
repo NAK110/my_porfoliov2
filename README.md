@@ -9,12 +9,15 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 - Next.js 16 with the App Router and Cache Components
 - React 19 and TypeScript
 - Tailwind CSS 4, with shadcn/ui on Base UI
+- Express 5, Prisma 7 and PostgreSQL for the API, with Zod schemas shared between the API and the site
 - pnpm workspaces and Turborepo
+- Vitest, Supertest and Testcontainers for API tests
 - Oxlint, Prettier, Husky and `lint-staged`
 
 ## How it works
 
-- All page content is typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts). The page, metadata, structured data and social image read from it.
+- The Profile (name, headline, introduction, email, portrait path, page title and description) lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- If the API is unreachable, the build fails and a running site keeps its last copy.
 - Dark is the default theme. An inline script applies a saved light choice before the first paint, so the page doesn't flash.
 - The technology strip stops scrolling and wraps into a list when the visitor prefers reduced motion.
 - The site generates its own [social image](apps/web/app/opengraph-image.tsx), sitemap, robots file and schema.org `Person` data.
@@ -22,14 +25,29 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 
 ## Run locally
 
-You need Node.js 26 and pnpm.
+You need Node.js 26, pnpm and Docker.
 
 ```bash
 pnpm install
+
+# * Port 5433 avoids a PostgreSQL that may already be on 5432.
+docker run -d --name portfolio-db -p 5433:5432 \
+  -e POSTGRES_USER=portfolio -e POSTGRES_PASSWORD=portfolio \
+  -e POSTGRES_DB=portfolio postgres:17-alpine
+
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+
+pnpm --filter api db:migrate
+pnpm --filter api db:seed
 pnpm dev
 ```
 
-The site runs at `http://localhost:3000`.
+The site runs at `http://localhost:3000` and the API at `http://localhost:4000`.
+
+To use a hosted database such as a Neon branch, skip `docker run` and set `DATABASE_URL` in `apps/api/.env`.
+
+`pnpm build` needs the API running, so start it first with `pnpm --filter api start`.
 
 ## Scripts
 
@@ -37,9 +55,10 @@ Run these from the repository root.
 
 | Command          | What it does                               |
 | ---------------- | ------------------------------------------ |
-| `pnpm dev`       | Starts the development server              |
+| `pnpm dev`       | Starts the site and API                    |
 | `pnpm build`     | Builds for production                      |
 | `pnpm start`     | Serves the production build                |
+| `pnpm test`      | Runs the API tests, needs Docker           |
 | `pnpm lint`      | Runs Oxlint on the whole repository        |
 | `pnpm lint:fix`  | Fixes what Oxlint can                      |
 | `pnpm typecheck` | Generates route types, runs `tsc`          |
@@ -55,6 +74,11 @@ apps/web/          the public site
   components/      theme toggle, technology strip, social icons, ui/ primitives
   lib/             page content and utilities
   public/          portrait, résumé, favicons
+apps/api/          the API
+  prisma/          database schema and migrations
+  src/             endpoints and seed script
+  test/            tests over HTTP against a real PostgreSQL
+packages/contracts/  request and response schemas
 docs/adr/          architecture decisions
 docs/agents/       instructions for coding agents
 GLOSSARY.md        terms used for the content
@@ -65,6 +89,7 @@ To add a shadcn component, run `pnpm dlx shadcn@latest add <name>` in `apps/web`
 ## Editing content
 
 - Change text, links and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The Profile is in the database. Until the Portal can edit it, change it in the database directly. The seed script does not overwrite it.
 - A new skill needs an entry in the icon map in [`apps/web/components/tech-marquee.tsx`](apps/web/components/tech-marquee.tsx). Without one it shows as text only.
 - `apps/web/public/resume.pdf` is a separate file. Update it when the content changes.
 - Company work describes what a product does, my part and the tech stack. It leaves out business rules and infrastructure details.

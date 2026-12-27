@@ -10,7 +10,8 @@
     "lint:fix": "oxlint --fix",
     "format": "prettier --write .",
     "typecheck": "turbo run typecheck",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test": "turbo run test"
   },
   "lint-staged": {
     "*.{js,mjs,ts,tsx}": [

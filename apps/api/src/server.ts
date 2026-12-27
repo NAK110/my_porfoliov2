@@ -1,0 +1,9 @@
+import { createApp } from './app';
+import { createDb } from './db';
+import { requireEnv } from './env';
+
+const port = Number(process.env.PORT ?? 4000);
+
+createApp(createDb(requireEnv('DATABASE_URL'))).listen(port, () => {
+  console.log(`API listening on http://localhost:${port}`);
+});

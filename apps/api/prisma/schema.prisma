@@ -1,0 +1,22 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// * The id is fixed at 1, so the table can only hold one Profile.
+model Profile {
+  id              Int    @id @default(1)
+  name            String
+  headline        String
+  location        String
+  introduction    String
+  email           String
+  portrait        String
+  pageTitle       String
+  pageDescription String
+  resume          String
+}
