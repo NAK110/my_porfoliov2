@@ -57,6 +57,10 @@ test('the Owner edits the Profile and sees the change on the site', async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 
+  // * A further edit is unsaved, so the Portal must stop saying it saved.
+  await page.getByLabel('Location').fill('Somewhere else');
+  await expect(page.getByRole('status')).toBeEmpty();
+
   await site.reload();
   await expect(site.getByText(headline)).toBeVisible();
 });

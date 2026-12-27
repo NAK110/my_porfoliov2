@@ -34,8 +34,6 @@ export const profileSaveSchema = z.object({
   refreshed: z.boolean(),
 });
 
-export type ProfileSave = z.infer<typeof profileSaveSchema>;
-
 export const rejectionSchema = z.object({
   error: z.string(),
   // * Keyed by field name, so the Portal can show each message beside its field.

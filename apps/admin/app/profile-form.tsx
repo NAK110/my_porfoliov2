@@ -9,22 +9,23 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError, getProfile, saveProfile } from '@/lib/api';
 
-const fields: {
-  name: keyof ProfileEdit;
-  label: string;
-  type?: 'email';
-  long?: boolean;
-}[] = [
-  { name: 'name', label: 'Name' },
-  { name: 'headline', label: 'Headline' },
-  { name: 'location', label: 'Location' },
-  { name: 'introduction', label: 'Introduction', long: true },
-  { name: 'email', label: 'Email', type: 'email' },
-  { name: 'pageTitle', label: 'Page title' },
-  { name: 'pageDescription', label: 'Page description', long: true },
-];
+// * A Record, so that a field added to the schema cannot be left off the form.
+const fields: Record<
+  keyof ProfileEdit,
+  { label: string; type?: 'email'; long?: boolean }
+> = {
+  name: { label: 'Name' },
+  headline: { label: 'Headline' },
+  location: { label: 'Location' },
+  introduction: { label: 'Introduction', long: true },
+  email: { label: 'Email', type: 'email' },
+  pageTitle: { label: 'Page title' },
+  pageDescription: { label: 'Page description', long: true },
+};
 
-export function ProfileSection() {
+const fieldNames = Object.keys(fields) as (keyof ProfileEdit)[];
+
+export function ProfileEditor() {
   // * Refetching while the Owner types would be wasted, and only the Portal changes the Profile.
   const profile = useQuery({
     queryKey: ['profile'],
@@ -69,11 +70,17 @@ function ProfileForm({ initial }: { initial: ProfileEdit }) {
     onSubmit: ({ value }) => {
       save.mutate(value);
     },
+    // * The last save's messages no longer describe what is on screen.
+    listeners: { onChange: () => save.reset() },
   });
-  const wrong = save.error instanceof ApiError ? save.error.fields : {};
-  const wrongLabels = fields
-    .filter(field => wrong[field.name])
-    .map(field => field.label);
+  const fieldErrors = save.error instanceof ApiError ? save.error.fields : {};
+  const wrongLabels = fieldNames
+    .filter(name => fieldErrors[name])
+    .map(name => fields[name].label);
+  const failure =
+    save.error instanceof ApiError
+      ? `The API answered ${save.error.status}.`
+      : 'The API could not be reached.';
 
   return (
     <form
@@ -84,53 +91,66 @@ function ProfileForm({ initial }: { initial: ProfileEdit }) {
         void form.handleSubmit();
       }}
     >
-      {fields.map(({ name, label, type, long }) => (
-        <form.Field key={name} name={name}>
-          {field => {
-            const props = {
-              id: name,
-              name,
-              value: field.state.value,
-              onBlur: field.handleBlur,
-              onChange: (
-                event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-              ) => field.handleChange(event.target.value),
-              'aria-invalid': Boolean(wrong[name]),
-              'aria-describedby': wrong[name] ? `${name}-error` : undefined,
-            };
-            return (
-              <div className="flex flex-col gap-2">
-                <Label htmlFor={name}>{label}</Label>
-                {long ? (
-                  <Textarea {...props} />
-                ) : (
-                  <Input
-                    {...props}
-                    type={type}
-                    className="pointer-coarse:h-11"
-                  />
-                )}
-                {wrong[name] && (
-                  <p id={`${name}-error`} className="text-sm text-destructive">
-                    {wrong[name]}
-                  </p>
-                )}
-              </div>
-            );
-          }}
-        </form.Field>
-      ))}
+      {/* * Locked while saving, because the saved values replace the inputs' values. */}
+      <fieldset disabled={save.isPending} className="contents">
+        {fieldNames.map(name => {
+          const { label, type, long } = fields[name];
+          return (
+            <form.Field key={name} name={name}>
+              {field => {
+                const props = {
+                  id: name,
+                  name,
+                  value: field.state.value,
+                  onBlur: field.handleBlur,
+                  onChange: (
+                    event: React.ChangeEvent<
+                      HTMLInputElement | HTMLTextAreaElement
+                    >
+                  ) => field.handleChange(event.target.value),
+                  'aria-invalid': Boolean(fieldErrors[name]),
+                  'aria-describedby': fieldErrors[name]
+                    ? `${name}-error`
+                    : undefined,
+                };
+                return (
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor={name}>{label}</Label>
+                    {long ? (
+                      <Textarea {...props} />
+                    ) : (
+                      <Input
+                        {...props}
+                        type={type}
+                        className="pointer-coarse:h-11"
+                      />
+                    )}
+                    {fieldErrors[name] && (
+                      <p
+                        id={`${name}-error`}
+                        className="text-sm text-destructive"
+                      >
+                        {fieldErrors[name]}
+                      </p>
+                    )}
+                  </div>
+                );
+              }}
+            </form.Field>
+          );
+        })}
+      </fieldset>
       {save.isError && (
         <p role="alert" className="text-destructive">
           {wrongLabels.length > 0
             ? `Not saved. Check: ${wrongLabels.join(', ')}.`
-            : 'Not saved. The API could not be reached. Try again.'}
+            : `Not saved. ${failure} Try again.`}
         </p>
       )}
       {save.data?.refreshed === false && (
         <p role="alert">
-          Saved, but the public site could not be refreshed. It will update
-          within an hour.
+          Saved, but the public site could not be refreshed. It refreshes itself
+          about once an hour.
         </p>
       )}
       <p role="status">
