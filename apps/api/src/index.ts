@@ -12,6 +12,8 @@ createApp(createDb(requireEnv('DATABASE_URL')), {
   githubClientSecret: requireEnv('GITHUB_CLIENT_SECRET'),
   ownerGithubId: requireEnv('OWNER_GITHUB_ID'),
   cookieDomain: process.env.COOKIE_DOMAIN,
+  siteUrl: requireEnv('SITE_URL'),
+  revalidateSecret: requireEnv('REVALIDATE_SECRET'),
 }).listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
 });

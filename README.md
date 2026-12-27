@@ -12,12 +12,13 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 - Express 5, Prisma 7 and PostgreSQL for the API, with Zod schemas shared between the API and the site
 - pnpm workspaces and Turborepo
 - Better Auth for the Portal's GitHub sign-in
-- Vitest, Supertest and Testcontainers for API tests
+- TanStack Query and TanStack Form in the Portal
+- Vitest, Supertest and Testcontainers for API tests, Playwright for one browser test
 - Oxlint, Prettier, Husky and `lint-staged`
 
 ## How it works
 
-- The Profile (name, headline, introduction, email, portrait path, page title and description) lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The Profile (name, headline, introduction, email, portrait path, page title and description) lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
 - If the API is unreachable, the build fails and a running site keeps its last copy.
 - Dark is the default theme. An inline script applies a saved light choice before the first paint, so the page doesn't flash.
 - The technology strip stops scrolling and wraps into a list when the visitor prefers reduced motion.
@@ -41,6 +42,7 @@ cp apps/web/.env.example apps/web/.env.local
 cp apps/admin/.env.example apps/admin/.env.local
 
 # * Before starting, fill in the sign-in settings in apps/api/.env. The file says where each comes from.
+# * Set the same REVALIDATE_SECRET in apps/api/.env and apps/web/.env.local.
 pnpm --filter api db:migrate
 pnpm --filter api db:seed
 pnpm dev
@@ -62,10 +64,13 @@ Run these from the repository root.
 | `pnpm build`     | Builds for production                      |
 | `pnpm start`     | Starts the API, built site and Portal      |
 | `pnpm test`      | Runs the API tests, needs Docker           |
+| `pnpm test:e2e`  | Runs the browser test, needs Docker        |
 | `pnpm lint`      | Runs Oxlint on the whole repository        |
 | `pnpm lint:fix`  | Fixes what Oxlint can                      |
 | `pnpm typecheck` | Generates route types, runs `tsc`          |
 | `pnpm format`    | Formats the whole repository with Prettier |
+
+Before the first `pnpm test:e2e`, install the browser with `pnpm --filter admin exec playwright install chromium`.
 
 On commit, Husky runs `lint-staged`, which lints and formats the staged files. It does not typecheck, so run `pnpm typecheck` yourself.
 
@@ -94,7 +99,7 @@ To add a shadcn component, run `pnpm dlx shadcn@latest add <name>` in `apps/web`
 ## Editing content
 
 - Change text, links and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
-- The Profile is in the database. Until the Portal can edit it, change it in the database directly. The seed script does not overwrite it.
+- Edit the Profile's text and email in the Portal. The portrait and résumé paths are still changed in the database. The seed script does not overwrite the Profile.
 - A new skill needs an entry in the icon map in [`apps/web/components/tech-marquee.tsx`](apps/web/components/tech-marquee.tsx). Without one it shows as text only.
 - `apps/web/public/resume.pdf` is a separate file. Update it when the content changes.
 - Company work describes what a product does, my part and the tech stack. It leaves out business rules and infrastructure details.

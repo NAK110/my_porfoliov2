@@ -2,14 +2,14 @@ import request from 'supertest';
 import { afterAll, afterEach, expect, inject, test, vi } from 'vitest';
 import { createApp } from '../src/app';
 import { createDb } from '../src/shared/db';
-import { authConfig, ownerGithubId, portalUrl } from './config';
+import { appConfig, ownerGithubId, portalUrl } from './config';
 import { fakeGithub, signInWithGithub } from './github';
 import { testSignIn, testSignInCookies } from './test-sign-in';
 
 const db = createDb(inject('databaseUrl'));
-const app = createApp(db, authConfig);
+const app = createApp(db, appConfig);
 const appWithTestSignIn = createApp(db, {
-  ...authConfig,
+  ...appConfig,
   plugins: [testSignIn()],
 });
 
@@ -104,7 +104,7 @@ test('the session cookie is httpOnly, secure and lasts 7 days', async () => {
 
 test('the cookie is shared with the Portal subdomain', async () => {
   const shared = createApp(db, {
-    ...authConfig,
+    ...appConfig,
     cookieDomain: 'example.com',
     plugins: [testSignIn()],
   });

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
+import { ProfileSection } from './profile-form';
 
 export default function Home() {
   const router = useRouter();
@@ -37,18 +38,37 @@ export default function Home() {
   if (signedOut) return null;
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col items-start gap-4 px-6 py-12">
-      <h1 className="text-2xl font-semibold">Portal</h1>
+    <main className="mx-auto flex max-w-xl flex-col items-start gap-6 px-6 py-8">
+      <header className="flex w-full flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">Portal</h1>
+        <a
+          href={process.env.NEXT_PUBLIC_SITE_URL}
+          target="_blank"
+          className="underline underline-offset-4 pointer-coarse:py-3"
+        >
+          View site
+        </a>
+      </header>
       {owner.isPending && <p className="text-muted-foreground">Loading…</p>}
       {owner.isError && (
         <p role="alert">The API could not be reached. Reload to try again.</p>
       )}
       {owner.data && (
         <>
-          <p>Signed in as {owner.data.name}.</p>
-          <Button variant="outline" size="lg" onClick={signOut}>
-            Sign out
-          </Button>
+          <ProfileSection />
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">
+            <p className="text-sm text-muted-foreground">
+              Signed in as {owner.data.name}.
+            </p>
+            <Button
+              variant="outline"
+              size="lg"
+              className="pointer-coarse:h-11"
+              onClick={signOut}
+            >
+              Sign out
+            </Button>
+          </div>
         </>
       )}
     </main>
