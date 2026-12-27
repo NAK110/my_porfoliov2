@@ -23,7 +23,7 @@ import {
   saveRole,
   uploadRoleLogo,
 } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { MonthPicker } from './month-picker';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
@@ -66,15 +66,14 @@ export function RolesEditor() {
   // * Held here, because a deleted Role's row is gone before the result can be shown.
   const queryClient = useQueryClient();
   const remove = useRoleChange(deleteRole, () => {
-    // * A deleted Role takes its Company work, and that work's technology tags, along.
+    // * A deleted Role takes its Company work, and that work's list of technologies, along.
     void queryClient.invalidateQueries({ queryKey: ['company-work'] });
     void queryClient.invalidateQueries({ queryKey: ['technologies'] });
   });
 
   function move(from: number, to: number) {
-    const ids = roles.data!.map(role => role.id);
-    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
-    reorder.mutate(ids);
+    const ids = roles.data!.map(item => item.id);
+    reorder.mutate(swapped(ids, from, to));
   }
 
   return (

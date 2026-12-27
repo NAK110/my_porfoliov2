@@ -19,7 +19,7 @@ import {
   orderContactLinks,
   saveContactLink,
 } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
 
@@ -45,9 +45,8 @@ export function ContactLinksEditor() {
   const remove = useContactLinkChange(deleteContactLink);
 
   function move(from: number, to: number) {
-    const ids = links.data!.map(link => link.id);
-    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
-    reorder.mutate(ids);
+    const ids = links.data!.map(item => item.id);
+    reorder.mutate(swapped(ids, from, to));
   }
 
   return (

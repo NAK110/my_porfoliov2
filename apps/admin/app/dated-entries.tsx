@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { MonthPicker } from './month-picker';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
@@ -27,6 +27,7 @@ type Saved = { refreshed: boolean };
 export type Kind<
   Edit extends Values,
   Entry extends { id: number; title: string },
+  Result extends Saved,
 > = {
   id: string;
   title: string;
@@ -37,20 +38,21 @@ export type Kind<
   valuesOf: (entry: Entry) => Edit;
   parse: (value: Edit) => Edit;
   get: () => Promise<Entry[]>;
-  add: (value: Edit) => Promise<Saved>;
-  save: (id: number, value: Edit) => Promise<Saved>;
-  remove: (id: number) => Promise<Saved>;
-  order: (ids: number[]) => Promise<Saved>;
-  list: (saved: Saved) => Entry[];
+  add: (value: Edit) => Promise<Result>;
+  save: (id: number, value: Edit) => Promise<Result>;
+  remove: (id: number) => Promise<Result>;
+  order: (ids: number[]) => Promise<Result>;
+  list: (saved: Result) => Entry[];
 };
 
 function useEntryChange<
   Edit extends Values,
   Entry extends { id: number; title: string },
+  Result extends Saved,
   Value,
 >(
-  kind: Kind<Edit, Entry>,
-  change: (value: Value) => Promise<Saved>,
+  kind: Kind<Edit, Entry, Result>,
+  change: (value: Value) => Promise<Result>,
   after?: () => void
 ) {
   return useListChange(kind.id, kind.list, change, after);
@@ -59,7 +61,8 @@ function useEntryChange<
 export function DatedEntries<
   Edit extends Values,
   Entry extends { id: number; title: string; hidden: boolean },
->({ kind }: { kind: Kind<Edit, Entry> }) {
+  Result extends Saved,
+>({ kind }: { kind: Kind<Edit, Entry, Result> }) {
   const entries = useQuery({
     queryKey: [kind.id],
     queryFn: kind.get,
@@ -70,9 +73,8 @@ export function DatedEntries<
   const remove = useEntryChange(kind, kind.remove);
 
   function move(from: number, to: number) {
-    const ids = entries.data!.map(entry => entry.id);
-    [ids[from], ids[to]] = [ids[to]!, ids[from]!];
-    reorder.mutate(ids);
+    const ids = entries.data!.map(item => item.id);
+    reorder.mutate(swapped(ids, from, to));
   }
 
   return (
@@ -150,12 +152,13 @@ export function DatedEntries<
 function ExistingEntry<
   Edit extends Values,
   Entry extends { id: number; title: string },
+  Result extends Saved,
 >({
   kind,
   entry,
   children,
 }: {
-  kind: Kind<Edit, Entry>;
+  kind: Kind<Edit, Entry, Result>;
   entry: Entry;
   children: React.ReactNode;
 }) {
@@ -178,7 +181,8 @@ function ExistingEntry<
 function NewEntry<
   Edit extends Values,
   Entry extends { id: number; title: string },
->({ kind }: { kind: Kind<Edit, Entry> }) {
+  Result extends Saved,
+>({ kind }: { kind: Kind<Edit, Entry, Result> }) {
   // * Remounted after each add, which empties the form and keeps the message.
   const [added, setAdded] = useState(0);
   const add = useEntryChange(kind, kind.add, () =>
@@ -199,6 +203,7 @@ function NewEntry<
 function EntryForm<
   Edit extends Values,
   Entry extends { id: number; title: string },
+  Result extends Saved,
 >({
   kind,
   id,
@@ -207,10 +212,10 @@ function EntryForm<
   submitLabel,
   children,
 }: {
-  kind: Kind<Edit, Entry>;
+  kind: Kind<Edit, Entry, Result>;
   id: string;
   initial: Edit;
-  save: ReturnType<typeof useEntryChange<Edit, Entry, Edit>>;
+  save: ReturnType<typeof useEntryChange<Edit, Entry, Result, Edit>>;
   submitLabel: string;
   children?: React.ReactNode;
 }) {

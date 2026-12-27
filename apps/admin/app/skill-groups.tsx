@@ -27,7 +27,7 @@ import {
   orderSkillGroups,
   saveSkillGroup,
 } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
 import { useTechnologies } from './technologies';
@@ -124,12 +124,6 @@ export function SkillGroupsEditor() {
       )}
     </section>
   );
-}
-
-function swapped<Item>(items: Item[], from: number, to: number) {
-  const next = [...items];
-  [next[from], next[to]] = [next[to]!, next[from]!];
-  return next;
 }
 
 function ExistingGroup({
