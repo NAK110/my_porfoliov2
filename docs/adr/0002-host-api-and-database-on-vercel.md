@@ -1,0 +1,3 @@
+# Host on Vercel, with Neon and Cloudflare R2
+
+The Express API runs as its own Vercel project, with Neon PostgreSQL in Singapore and Cloudflare R2 for uploads, served from `files.vathanakkosal.site` because the domain's DNS is already on Cloudflare. A VPS with Docker, like the Owner's work setup, was rejected because it means a server to patch for a one-user site. Supabase was rejected because its free projects pause when idle, and this database is idle most of the time. Because of Vercel there are no long-running processes or shared memory, and an upload that passes through the API cannot exceed 4.5 MB.

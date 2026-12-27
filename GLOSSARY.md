@@ -1,6 +1,6 @@
 # Portfolio
 
-The public site that presents Kosal Vathanak's work to recruiters and engineering leads.
+The public site that presents Kosal Vathanak's work to recruiters and engineering leads, and the portal where its content is edited.
 
 ## Language
 
@@ -18,3 +18,19 @@ _Avoid_: Side project, my project
 
 **Achievement**:
 A course completed or a competition result.
+
+**Owner**:
+Kosal Vathanak, the only person who can change the site's content.
+_Avoid_: Admin, user
+
+**Portal**:
+The private place where the Owner edits the site's content.
+_Avoid_: CMS, dashboard, admin panel
+
+**Section**:
+A fixed block of the public page, such as Skills or Education. The Owner can reorder or hide a Section but not create one.
+_Avoid_: Block, widget
+
+**Entry**:
+One item inside a Section, such as a Role or a Personal project. A hidden Entry is kept but not shown to visitors.
+_Avoid_: Record, post
