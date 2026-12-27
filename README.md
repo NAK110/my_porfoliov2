@@ -11,6 +11,7 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 - Tailwind CSS 4, with shadcn/ui on Base UI
 - Express 5, Prisma 7 and PostgreSQL for the API, with Zod schemas shared between the API and the site
 - pnpm workspaces and Turborepo
+- zod-to-openapi with Swagger UI, `express-rate-limit`, Pino and Sentry in the API
 - Better Auth for the Portal's GitHub sign-in
 - TanStack Query and TanStack Form in the Portal
 - Vitest, Supertest and Testcontainers for API tests, Playwright for one browser test
@@ -50,7 +51,9 @@ pnpm --filter api db:seed
 pnpm dev
 ```
 
-The site runs at `http://localhost:3000`, the Portal at `http://localhost:3001` and the API at `http://localhost:4000`.
+The site runs at `http://localhost:3000`, the Portal at `http://localhost:3001` and the API at `http://localhost:4000`. The API's endpoints are listed at `http://localhost:4000/docs`, and as an OpenAPI document at `/openapi.json`.
+
+`SENTRY_DSN` in `apps/api/.env` is optional. When it is set, the API reports unexpected errors to that Sentry project.
 
 To use a hosted database such as a Neon branch, skip `docker run` and set `DATABASE_URL` in `apps/api/.env`.
 

@@ -1,5 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import {
   achievementOwnerRoutes,
   achievementRoutes,
@@ -29,14 +30,21 @@ import {
 } from './modules/roles';
 import { sectionOwnerRoutes, sectionRoutes } from './modules/sections';
 import { skillOwnerRoutes, skillRoutes } from './modules/skills';
+import { openApiDocument } from './openapi';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
+import { handleError } from './shared/handle-error';
+import { limitRequests } from './shared/rate-limit';
 import { createSiteRefresh, type SiteConfig } from './shared/refresh-site';
 import type { FileStorage } from './shared/storage';
 
 export type AppConfig = AuthConfig &
   SiteConfig & {
     storage: FileStorage;
+    // * For each caller's address.
+    requestsPerMinute?: number;
+    // * Set where a proxy sits in front, so that the caller's address is read from it.
+    behindProxy?: boolean;
   };
 
 export function createApp(db: Db, config: AppConfig) {
@@ -44,6 +52,12 @@ export function createApp(db: Db, config: AppConfig) {
   const app = express();
   app.use(helmet());
   app.use(portalCorsOnly(config.portalUrl));
+  if (config.behindProxy) app.set('trust proxy', 1);
+  app.use(limitRequests(config.requestsPerMinute ?? 600));
+  app.get('/openapi.json', (_request, response) => {
+    response.json(openApiDocument);
+  });
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
   app.use(authRoutes(auth));
   app.use(profileRoutes(db));
   app.use(sectionRoutes(db));
@@ -74,6 +88,7 @@ export function createApp(db: Db, config: AppConfig) {
   owner.use(achievementOwnerRoutes(db, refreshSite));
   owner.use(exportOwnerRoutes(db));
   app.use('/owner', owner);
+  app.use(handleError);
 
   return app;
 }

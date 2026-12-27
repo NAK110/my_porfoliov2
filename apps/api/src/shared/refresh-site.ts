@@ -1,4 +1,5 @@
 import type { CacheTag } from '@portfolio/contracts';
+import { logger } from './logger';
 
 export type SiteConfig = {
   siteUrl: string;
@@ -19,11 +20,11 @@ export function createSiteRefresh({ siteUrl, revalidateSecret }: SiteConfig) {
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) {
-        console.error(`Site refresh failed with ${response.status}`);
+        logger.error(`Site refresh failed with ${response.status}`);
       }
       return response.ok;
     } catch (error) {
-      console.error('Site refresh failed', error);
+      logger.error({ err: error }, 'Site refresh failed');
       return false;
     }
   };
