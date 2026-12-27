@@ -8,7 +8,19 @@ import {
 import { useForm } from '@tanstack/react-form';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -160,22 +172,64 @@ function ExistingLink({
       >
         Down
       </Button>
-      <Button
-        type="button"
-        variant="destructive"
-        size="lg"
-        className={touch}
-        aria-label={`Delete ${link.label}`}
-        disabled={deleting}
-        onClick={() => {
-          if (window.confirm(`Delete the ${link.label} link?`)) {
-            onDelete();
-          }
-        }}
+      <DeleteLink label={link.label} onDelete={onDelete} disabled={deleting} />
+    </LinkForm>
+  );
+}
+
+function DeleteLink({
+  label,
+  onDelete,
+  disabled,
+}: {
+  label: string;
+  onDelete: () => void;
+  disabled: boolean;
+}) {
+  // * Controlled, because the action button does not close the dialog by itself.
+  const [open, setOpen] = useState(false);
+
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger
+        disabled={disabled}
+        render={
+          <Button
+            type="button"
+            variant="destructive"
+            size="lg"
+            className={touch}
+            aria-label={`Delete ${label}`}
+          />
+        }
       >
         Delete
-      </Button>
-    </LinkForm>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete the {label} link?</AlertDialogTitle>
+          <AlertDialogDescription>
+            It is removed from the public site and cannot be brought back.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel size="lg" className={touch}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            size="lg"
+            className={touch}
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+          >
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -262,15 +316,13 @@ function LinkForm({
         ))}
         <form.Field name="hidden">
           {field => (
-            <label className="flex items-center gap-2 text-sm pointer-coarse:h-11">
-              <input
-                type="checkbox"
+            <Label className="pointer-coarse:h-11">
+              <Checkbox
                 checked={field.state.value}
-                onChange={event => field.handleChange(event.target.checked)}
-                className="size-4"
+                onCheckedChange={checked => field.handleChange(checked)}
               />
               Hidden from visitors
-            </label>
+            </Label>
           )}
         </form.Field>
       </fieldset>

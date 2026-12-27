@@ -110,12 +110,23 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   await site.goto(siteUrl);
   await expect(site.getByRole('link', { name: label })).toBeVisible();
 
-  // * Dismissing the question keeps the link.
-  page.once('dialog', dialog => void dialog.dismiss());
+  const hidden = added.getByRole('checkbox', { name: 'Hidden from visitors' });
+  await hidden.click();
+  await added.getByRole('button', { name: 'Save' }).click();
+  await expect(added.getByRole('status')).toHaveText(
+    'Saved. The public site is up to date.'
+  );
+  await site.reload();
+  await expect(site.getByRole('link', { name: label })).toBeHidden();
+
+  // * Cancelling keeps the link.
+  const question = page.getByRole('alertdialog');
   await links.getByRole('button', { name: `Delete ${label}` }).click();
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await expect(question).toBeHidden();
   await expect(added).toBeVisible();
-  page.once('dialog', dialog => void dialog.accept());
   await links.getByRole('button', { name: `Delete ${label}` }).click();
+  await question.getByRole('button', { name: 'Delete' }).click();
   await expect(added).toBeHidden();
   await site.reload();
   await expect(site.getByRole('link', { name: label })).toBeHidden();
