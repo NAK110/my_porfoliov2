@@ -260,3 +260,33 @@ test('the technology strip stays when Skills is hidden', async () => {
 
   expect(await read('/technology-strip')).toMatchObject([{ name: 'Looms' }]);
 });
+
+test('the current Role is still named when its Section is hidden', async () => {
+  await fill();
+
+  await asOwner('put', '/current-roles', { hidden: true });
+  await asOwner('put', '/other-roles', { hidden: true });
+
+  expect(await read('/current-role')).toEqual({
+    organisation: 'Engines',
+    title: 'Engineer',
+  });
+});
+
+test('a hidden or ended Role is never the current one', async () => {
+  await fill();
+
+  await db.role.updateMany({
+    where: { organisation: 'Engines' },
+    data: { hidden: true },
+  });
+  expect(await read('/current-role')).toMatchObject({
+    organisation: 'Society',
+  });
+
+  await db.role.updateMany({
+    where: { organisation: 'Society' },
+    data: { endMonth: '2025-01' },
+  });
+  expect(await read('/current-role')).toBeNull();
+});

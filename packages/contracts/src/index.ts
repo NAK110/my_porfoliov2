@@ -261,6 +261,11 @@ export const rolesSchema = z.array(
   roleSchema.extend({ companyWork: z.array(companyWorkSchema) })
 );
 
+// * The first visible Role without an end month, or null. Hiding a Section does not change it.
+export const currentRoleSchema = roleSchema
+  .pick({ organisation: true, title: true })
+  .nullable();
+
 export const ownerRoleSchema = roleSchema.extend({ hidden: z.boolean() });
 
 export type OwnerRole = z.infer<typeof ownerRoleSchema>;

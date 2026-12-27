@@ -1,4 +1,5 @@
 import {
+  currentRoleSchema,
   ownerRolesSchema,
   roleEditSchema,
   rolesSchema,
@@ -70,6 +71,15 @@ export function roleRoutes(db: Db) {
         }))
       )
     );
+  });
+
+  // * For the structured data, which names the employer whether or not the Sections are shown.
+  router.get('/current-role', async (_request, response) => {
+    const current = await db.role.findFirst({
+      where: { hidden: false, endMonth: null },
+      orderBy: inOrder,
+    });
+    response.json(currentRoleSchema.parse(current));
   });
 
   return router;
