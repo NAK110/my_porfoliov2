@@ -7,7 +7,7 @@ import {
   type RoleEdit,
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -64,7 +64,12 @@ export function RolesEditor() {
   });
   const reorder = useRoleChange(orderRoles);
   // * Held here, because a deleted Role's row is gone before the result can be shown.
-  const remove = useRoleChange(deleteRole);
+  const queryClient = useQueryClient();
+  const remove = useRoleChange(deleteRole, () => {
+    // * A deleted Role takes its Company work, and that work's technology tags, along.
+    void queryClient.invalidateQueries({ queryKey: ['company-work'] });
+    void queryClient.invalidateQueries({ queryKey: ['technologies'] });
+  });
 
   function move(from: number, to: number) {
     const ids = roles.data!.map(role => role.id);

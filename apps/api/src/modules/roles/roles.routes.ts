@@ -10,6 +10,8 @@ import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { images, receiveFile, storeFile } from '../../shared/upload';
+import { findTechnologies } from '../skills';
+import { withTechnologyIds } from './company-work.routes';
 
 export function roleRoutes(db: Db) {
   const router = Router();
@@ -18,8 +20,42 @@ export function roleRoutes(db: Db) {
     const roles = await db.role.findMany({
       where: { hidden: false },
       orderBy: inOrder,
+      include: {
+        companyWork: {
+          where: { hidden: false },
+          orderBy: inOrder,
+          include: withTechnologyIds,
+        },
+      },
     });
-    response.json(rolesSchema.parse(roles));
+    const technologies = new Map(
+      (
+        await findTechnologies(
+          db,
+          roles.flatMap(role =>
+            role.companyWork.flatMap(work =>
+              work.technologies.map(tag => tag.technologyId)
+            )
+          )
+        )
+      ).map(technology => [technology.id, technology])
+    );
+    response.json(
+      rolesSchema.parse(
+        roles.map(role => ({
+          ...role,
+          companyWork: role.companyWork.map(work => ({
+            ...work,
+            points: (work.points as { hidden: boolean }[]).filter(
+              point => !point.hidden
+            ),
+            technologies: work.technologies.map(tag =>
+              technologies.get(tag.technologyId)
+            ),
+          })),
+        }))
+      )
+    );
   });
 
   return router;

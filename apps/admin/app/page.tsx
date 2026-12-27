@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
+import { CompanyWorkEditor } from './company-work';
 import { ContactLinksEditor } from './contact-links';
 import { ProfileEditor } from './profile-form';
 import { RolesEditor } from './roles';
@@ -62,6 +63,7 @@ export default function Home() {
           <ProfileEditor />
           <ContactLinksEditor />
           <RolesEditor />
+          <CompanyWorkEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">

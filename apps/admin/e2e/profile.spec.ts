@@ -310,3 +310,53 @@ test('the site refuses to refresh without the secret', async ({ request }) => {
 
   expect(response.status()).toBe(401);
 });
+
+test('the Owner manages Company work', async ({ page, context }) => {
+  const name = `Loom ${Date.now()}`;
+  const site = await context.newPage();
+  await site.goto(siteUrl);
+  const employer = site.locator('#delightech');
+  await expect(employer.getByText('Loan origination system')).toBeVisible();
+
+  await signIn(page);
+  await page.goto(portalUrl);
+  const section = page.getByRole('region', { name: 'Company work' });
+  const role = section.getByRole('group', { name: 'Delightech Company work' });
+
+  await role.getByText('New Company work').click();
+  const form = role.locator('form').last();
+  await expect(form.getByText('Everything here is public.')).toBeVisible();
+  await form.getByLabel('Name', { exact: true }).fill(name);
+  await form.getByLabel('Summary').fill('Weaves patterns.');
+  await form.getByRole('button', { name: 'Add point' }).click();
+  await form.getByLabel('Label', { exact: true }).fill('Cards');
+  await form.getByLabel('Text', { exact: true }).fill('Reads punched cards.');
+  await form.getByRole('combobox', { name: 'Add a technology' }).click();
+  await page.getByRole('option', { name: 'BullMQ' }).click();
+  await form.getByRole('button', { name: 'Add Company work' }).click();
+  const added = role.getByRole('listitem', { name, exact: true });
+  await expect(added).toBeVisible();
+
+  await added.locator('summary').click();
+  await added.getByRole('button', { name: `Move ${name} up` }).click();
+  await expect(role.locator('details > summary').nth(3)).toHaveText(name);
+  await site.reload();
+  await expect(employer.getByText('Reads punched cards.')).toBeVisible();
+  await expect(employer.getByRole('heading', { level: 3 }).nth(3)).toHaveText(
+    name
+  );
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await added.getByRole('button', { name: `Delete ${name}` }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(added).toBeHidden();
+  await site.reload();
+  await expect(employer.getByText(name)).toBeHidden();
+});
