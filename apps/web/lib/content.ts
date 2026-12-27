@@ -1,9 +1,9 @@
 export const site = {
   url: 'https://www.vathanakkosal.site',
-  jobTitle: 'Full-Stack Developer',
-  company: 'Delightech',
-  companyUrl: 'https://delightech.com.kh',
 };
+
+// * The organisation whose Role companyWork belongs to, until Company work is stored with its Role.
+export const companyWorkOrganisation = 'Delightech';
 
 // ! Public page about employer work: describe what a product does, never its business rules or infrastructure.
 export const companyWork = [
@@ -119,26 +119,6 @@ export const companyWork = [
       },
     ],
     stack: ['Prometheus', 'Grafana', 'Elasticsearch', 'Kibana', 'Uptime Kuma'],
-  },
-];
-
-export const otherRoles = [
-  {
-    organization: 'Bambii Coffee',
-    logo: '/bambii.svg',
-    role: 'Project Manager and Software Developer',
-    period: 'Mar 2025 to May 2026',
-    summary:
-      "Mobile app and backend for a coffee shop's ordering and inventory, with ABA KHQR for seemless payment.",
-  },
-  {
-    organization: 'SmartBox Cambodia',
-    href: 'https://smartbox-cambodia.vercel.app/',
-    logo: '/smartbox.png',
-    role: 'Co-Founder and CTO',
-    period: 'Nov 2023 to Jul 2026',
-    summary:
-      'IoT smart lockers for parcels: Laravel backend, MQTT, Telegram bot and microcontrollers on AWS.',
   },
 ];
 

@@ -40,13 +40,15 @@ export const rejectionSchema = z.object({
   fields: z.record(z.string(), z.string()).optional(),
 });
 
+const webAddress = z.url({
+  protocol: /^https?$/,
+  error: 'Enter a web address',
+});
+
 export const contactLinkEditSchema = z.object({
   label: requiredText,
   // ! Limited to web addresses, so that no `javascript:` link can reach the public page.
-  url: z
-    .string()
-    .trim()
-    .pipe(z.url({ protocol: /^https?$/, error: 'Enter a web address' })),
+  url: z.string().trim().pipe(webAddress),
   hidden: z.boolean(),
 });
 
@@ -156,5 +158,58 @@ export const ownerSkillGroupsSchema = z.array(ownerSkillGroupSchema);
 
 export const skillGroupsSaveSchema = z.object({
   groups: ownerSkillGroupsSchema,
+  refreshed: z.boolean(),
+});
+
+// * A month as `<input type="month">` writes it.
+const month = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Enter a month as YYYY-MM');
+
+// * The logo is a file, so it is not among them. An empty string leaves an optional field out.
+export const roleEditSchema = z
+  .object({
+    organisation: requiredText,
+    title: requiredText,
+    startMonth: month,
+    endMonth: z.union([z.literal(''), month], 'Enter a month as YYYY-MM'),
+    url: z
+      .string()
+      .trim()
+      .pipe(z.union([z.literal(''), webAddress], 'Enter a web address')),
+    summary: z.string().trim(),
+    hidden: z.boolean(),
+  })
+  .refine(role => !role.endMonth || role.endMonth >= role.startMonth, {
+    path: ['endMonth'],
+    message: 'The end month is before the start month',
+  });
+
+export type RoleEdit = z.infer<typeof roleEditSchema>;
+
+const roleSchema = z.object({
+  id: z.number().int(),
+  organisation: z.string(),
+  title: z.string(),
+  startMonth: z.string(),
+  // * Absent while the Role is still held.
+  endMonth: z.string().nullable(),
+  url: z.string().nullable(),
+  logo: z.string().nullable(),
+  summary: z.string(),
+});
+
+export type Role = z.infer<typeof roleSchema>;
+
+export const rolesSchema = z.array(roleSchema);
+
+export const ownerRoleSchema = roleSchema.extend({ hidden: z.boolean() });
+
+export type OwnerRole = z.infer<typeof ownerRoleSchema>;
+
+export const ownerRolesSchema = z.array(ownerRoleSchema);
+
+export const rolesSaveSchema = z.object({
+  roles: ownerRolesSchema,
   refreshed: z.boolean(),
 });

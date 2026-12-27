@@ -201,6 +201,78 @@ test('the Owner adds a technology and puts it in a skill group', async ({
   await expect(skills.getByText(groupName)).toBeHidden();
 });
 
+test('the Owner manages Roles', async ({ page, context }) => {
+  const stamp = Date.now();
+  const organisation = `Engines ${stamp}`;
+  const title = `Architect ${stamp}`;
+  const site = await context.newPage();
+  await signIn(page);
+  await page.goto(portalUrl);
+  const roles = page.getByRole('region', { name: 'Roles' });
+  const form = roles.locator('form').last();
+
+  await form.getByLabel('Organisation').fill(organisation);
+  await form.getByLabel('Title').fill('Engineer');
+  await form.getByLabel('Start month').fill('2024-03');
+  await form.getByRole('button', { name: 'Add Role' }).click();
+  const added = roles.getByRole('listitem', { name: organisation });
+  await expect(added).toBeVisible();
+
+  await added.locator('summary').click();
+  await added.getByLabel('Logo').setInputFiles({
+    name: 'logo.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64'
+    ),
+  });
+  await expect(added.getByRole('img', { name: 'Current logo' })).toBeVisible();
+
+  await site.goto(siteUrl);
+  const others = site.locator('#roles');
+  await expect(others.getByText(organisation)).toBeVisible();
+  await expect(others.getByText('Mar 2024 to present')).toBeVisible();
+  // * The employer keeps its own block, and is not listed again.
+  const employer = site.locator('#delightech');
+  await expect(employer.getByText('Technical leadership')).toBeVisible();
+  await expect(others.getByText('Delightech')).toBeHidden();
+
+  // * The structured data follows the first Role that has not ended.
+  const current = roles.getByRole('listitem', { name: 'Delightech' });
+  await current.locator('summary').click();
+  await current.getByLabel('Title').fill(title);
+  await current.getByRole('button', { name: 'Save' }).click();
+  await expect(current.getByRole('status').last()).toHaveText(
+    'Saved. The public site is up to date.'
+  );
+  await site.reload();
+  await expect(
+    employer.getByText(`${title}, Sep 2025 to present`)
+  ).toBeVisible();
+  const person = await site
+    .locator('script[type="application/ld+json"]')
+    .textContent();
+  expect(JSON.parse(person!)).toMatchObject({
+    jobTitle: title,
+    worksFor: { name: 'Delightech' },
+  });
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await added.getByRole('button', { name: `Delete ${organisation}` }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(added).toBeHidden();
+  await site.reload();
+  await expect(others.getByText(organisation)).toBeHidden();
+});
+
 test('the site refuses to refresh without the secret', async ({ request }) => {
   const response = await request.post(`${siteUrl}/api/revalidate`, {
     headers: { authorization: 'Bearer wrong' },

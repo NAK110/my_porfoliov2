@@ -4,6 +4,7 @@ import { InlineScript } from '@/components/inline-script';
 import { getContactLinks } from '@/lib/contact-links';
 import { site } from '@/lib/content';
 import { getProfile } from '@/lib/profile';
+import { getRoles } from '@/lib/roles';
 import './globals.css';
 
 const inter = Inter({
@@ -53,16 +54,22 @@ export const viewport: Viewport = { colorScheme: 'dark light' };
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const [profile, contactLinks] = await Promise.all([
+  const [profile, contactLinks, roles] = await Promise.all([
     getProfile(),
     getContactLinks(),
+    getRoles(),
   ]);
+  // * The Owner's order settles which of two ongoing Roles is the current one.
+  const current = roles.find(role => !role.endMonth);
   const person = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: profile.name,
-    jobTitle: site.jobTitle,
-    worksFor: { '@type': 'Organization', name: site.company },
+    jobTitle: current?.title,
+    worksFor: current && {
+      '@type': 'Organization',
+      name: current.organisation,
+    },
     url: site.url,
     email: profile.email,
     sameAs: contactLinks

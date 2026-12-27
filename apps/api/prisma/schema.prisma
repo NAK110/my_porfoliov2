@@ -56,3 +56,17 @@ model SkillGroupTechnology {
 
   @@id([skillGroupId, technologyId])
 }
+
+// * Months are kept as YYYY-MM text, which sorts in date order.
+model Role {
+  id           Int     @id @default(autoincrement())
+  organisation String
+  title        String
+  startMonth   String
+  endMonth     String?
+  url          String?
+  logo         String?
+  summary      String
+  position     Int
+  hidden       Boolean @default(false)
+}

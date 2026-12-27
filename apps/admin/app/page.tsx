@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
 import { ContactLinksEditor } from './contact-links';
 import { ProfileEditor } from './profile-form';
+import { RolesEditor } from './roles';
 import { SkillGroupsEditor } from './skill-groups';
 import { TechnologiesEditor } from './technologies';
 
@@ -60,6 +61,7 @@ export default function Home() {
         <>
           <ProfileEditor />
           <ContactLinksEditor />
+          <RolesEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">

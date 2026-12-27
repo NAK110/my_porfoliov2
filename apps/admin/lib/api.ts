@@ -10,6 +10,9 @@ import {
   profileSaveSchema,
   profileSchema,
   rejectionSchema,
+  ownerRolesSchema,
+  rolesSaveSchema,
+  type RoleEdit,
   type ContactLinkEdit,
   type ProfileEdit,
   type SkillGroupEdit,
@@ -176,3 +179,42 @@ export const deleteSkillGroup = (id: number) =>
 
 export const orderSkillGroups = (ids: number[]) =>
   changeSkillGroups('PUT', '/order', { ids });
+
+export async function getRoles() {
+  return ownerRolesSchema.parse(await request('/owner/roles'));
+}
+
+async function changeRoles(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return rolesSaveSchema.parse(
+    await request(`/owner/roles${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addRole = (role: RoleEdit) => changeRoles('POST', '', role);
+
+export const saveRole = (id: number, role: RoleEdit) =>
+  changeRoles('PUT', `/${id}`, role);
+
+export const deleteRole = (id: number) => changeRoles('DELETE', `/${id}`);
+
+export const orderRoles = (ids: number[]) =>
+  changeRoles('PUT', '/order', { ids });
+
+export async function uploadRoleLogo(id: number, file: File) {
+  const body = new FormData();
+  body.append('file', file);
+  return rolesSaveSchema.parse(
+    await request(`/owner/roles/${id}/logo`, { method: 'PUT', body })
+  );
+}
+
+export const removeRoleLogo = (id: number) =>
+  changeRoles('DELETE', `/${id}/logo`);

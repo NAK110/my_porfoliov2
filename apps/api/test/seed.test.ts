@@ -14,6 +14,7 @@ beforeEach(async () => {
   await db.profile.deleteMany();
   await db.skillGroup.deleteMany();
   await db.technology.deleteMany();
+  await db.role.deleteMany();
 });
 afterAll(() => db.$disconnect());
 
@@ -51,8 +52,8 @@ test("uploads today's portrait and résumé", async () => {
       readFile(new URL(`../seed-assets/${name}`, import.meta.url))
     )
   );
-  const uploaded = storage.stored.filter(
-    file => !file.key.startsWith('technology/')
+  const uploaded = storage.stored.filter(file =>
+    /^(portrait|resume)\//.test(file.key)
   );
   expect(uploaded.map(file => file.body)).toEqual(files);
   expect([body.portrait, body.resume]).toEqual(
@@ -152,5 +153,47 @@ test('keeps skills that are already there', async () => {
 
   const { body } = await request(app).get('/skills');
   expect(body).toHaveLength(4);
+  expect(storage.stored).toEqual([]);
+});
+
+test("loads today's Roles with their logos", async () => {
+  const storage = fakeStorage();
+
+  await seed(db, storage);
+
+  const { body } = await request(app).get('/roles');
+  expect(body).toMatchObject([
+    {
+      organisation: 'Delightech',
+      title: 'Full-Stack Developer',
+      startMonth: '2025-09',
+      endMonth: null,
+    },
+    {
+      organisation: 'Bambii Coffee',
+      startMonth: '2025-03',
+      endMonth: '2026-05',
+    },
+    {
+      organisation: 'SmartBox Cambodia',
+      startMonth: '2023-11',
+      endMonth: '2026-07',
+    },
+  ]);
+  const logos = storage.stored.filter(file => file.key.startsWith('role/'));
+  expect(body.map((role: { logo: string }) => role.logo)).toEqual(
+    logos.map(file => `${filesUrl}/${file.key}`)
+  );
+});
+
+test('keeps Roles that are already there', async () => {
+  await seed(db, fakeStorage());
+  await db.role.deleteMany({ where: { organisation: 'Bambii Coffee' } });
+  const storage = fakeStorage();
+
+  await seed(db, storage);
+
+  const { body } = await request(app).get('/roles');
+  expect(body).toHaveLength(2);
   expect(storage.stored).toEqual([]);
 });
