@@ -65,6 +65,8 @@ test('the Owner edits the Profile and sees the change on the site', async ({
 
   await site.reload();
   await expect(site.getByText(headline)).toBeVisible();
+  const manifest = await page.request.get(`${siteUrl}/manifest.webmanifest`);
+  expect(await manifest.json()).toMatchObject({ name: stored });
 });
 
 test('the Owner replaces the résumé and the site serves it', async ({

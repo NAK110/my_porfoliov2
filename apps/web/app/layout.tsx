@@ -44,7 +44,6 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       apple: '/favicon/apple-touch-icon.png',
     },
-    manifest: '/favicon/site.webmanifest',
   };
 }
 
