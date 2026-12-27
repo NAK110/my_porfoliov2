@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { mayLeave } from '@/app/unsaved';
+import { mayLeave, UnsavedDialog } from '@/app/unsaved';
 import { ApiError, authClient, getOwner } from '@/lib/api';
 import { PortalHeader } from './portal-header';
 import { PortalSidebar } from './portal-sidebar';
@@ -38,7 +38,7 @@ export function Shell({
   }, [signedOut, status, queryClient, router]);
 
   async function signOut() {
-    if (!mayLeave()) return;
+    if (!mayLeave(() => void signOut())) return;
     const { error } = await authClient.signOut();
     if (error) return;
     queryClient.removeQueries();
@@ -65,6 +65,7 @@ export function Shell({
             {owner.data && children}
           </div>
         </SidebarInset>
+        <UnsavedDialog />
       </SidebarProvider>
     </TooltipProvider>
   );
