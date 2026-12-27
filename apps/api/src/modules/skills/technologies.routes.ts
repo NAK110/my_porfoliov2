@@ -12,11 +12,15 @@ import type { FileStorage } from '../../shared/storage';
 import { icons, receiveFile, storeFile } from '../../shared/upload';
 import { iconOf, isSimpleIcon, searchSimpleIcons } from './icons';
 
+// * Names, by technology id, of what other modules tag with it.
+export type TechnologyUsage = (db: Db) => Promise<Map<number, string[]>>;
+
 // ! Mount only on the Owner router, which checks the session first.
 export function technologyOwnerRoutes(
   db: Db,
   refreshSite: RefreshSite,
-  storage: FileStorage
+  storage: FileStorage,
+  usedElsewhere: TechnologyUsage
 ) {
   const router = Router();
 
@@ -30,11 +34,15 @@ export function technologyOwnerRoutes(
         },
       },
     });
+    const elsewhere = await usedElsewhere(db);
     return ownerTechnologiesSchema.parse(
       technologies.map(technology => ({
         ...technology,
         icon: iconOf(technology),
-        usedIn: technology.skillGroups.map(({ skillGroup }) => skillGroup.name),
+        usedIn: [
+          ...technology.skillGroups.map(({ skillGroup }) => skillGroup.name),
+          ...(elsewhere.get(technology.id) ?? []),
+        ],
       }))
     );
   };
@@ -141,7 +149,7 @@ export function technologyOwnerRoutes(
     }
     if (technology.usedIn.length > 0) {
       response.status(409).json({
-        error: `Remove it from these skill groups first: ${technology.usedIn.join(', ')}`,
+        error: `Remove it from these skill groups or Company work first: ${technology.usedIn.join(', ')}`,
       });
       return;
     }

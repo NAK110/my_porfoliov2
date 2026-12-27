@@ -20,7 +20,12 @@ import {
   personalProjectRoutes,
 } from './modules/personal-projects';
 import { profileOwnerRoutes, profileRoutes } from './modules/profile';
-import { roleOwnerRoutes, roleRoutes } from './modules/roles';
+import {
+  companyWorkOwnerRoutes,
+  companyWorkUsingTechnologies,
+  roleOwnerRoutes,
+  roleRoutes,
+} from './modules/roles';
 import { skillOwnerRoutes, skillRoutes } from './modules/skills';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
@@ -50,8 +55,16 @@ export function createApp(db: Db, config: AppConfig) {
   const refreshSite = createSiteRefresh(config);
   owner.use(profileOwnerRoutes(db, refreshSite, config.storage));
   owner.use(contactLinkOwnerRoutes(db, refreshSite));
-  owner.use(skillOwnerRoutes(db, refreshSite, config.storage));
+  owner.use(
+    skillOwnerRoutes(
+      db,
+      refreshSite,
+      config.storage,
+      companyWorkUsingTechnologies
+    )
+  );
   owner.use(roleOwnerRoutes(db, refreshSite, config.storage));
+  owner.use(companyWorkOwnerRoutes(db, refreshSite));
   owner.use(personalProjectOwnerRoutes(db, refreshSite));
   owner.use(educationOwnerRoutes(db, refreshSite));
   owner.use(achievementOwnerRoutes(db, refreshSite));

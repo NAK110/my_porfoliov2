@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
 import { AchievementsEditor } from './achievements';
+import { CompanyWorkEditor } from './company-work';
 import { ContactLinksEditor } from './contact-links';
 import { EducationEditor } from './education';
 import { PersonalProjectsEditor } from './personal-projects';
@@ -65,6 +66,7 @@ export default function Home() {
           <ProfileEditor />
           <ContactLinksEditor />
           <RolesEditor />
+          <CompanyWorkEditor />
           <PersonalProjectsEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />

@@ -36,6 +36,7 @@ model Technology {
   simpleIcon  String?
   iconUrl     String?
   skillGroups SkillGroupTechnology[]
+  companyWork CompanyWorkTechnology[]
 }
 
 model SkillGroup {
@@ -69,6 +70,31 @@ model Role {
   summary      String
   position     Int
   hidden       Boolean @default(false)
+  companyWork  CompanyWork[]
+}
+
+// * points holds { label, text, hidden } and links holds { label, url }, each in the order shown.
+model CompanyWork {
+  id           Int                     @id @default(autoincrement())
+  roleId       Int
+  name         String
+  summary      String
+  points       Json
+  links        Json
+  position     Int
+  hidden       Boolean                 @default(false)
+  role         Role                    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  technologies CompanyWorkTechnology[]
+}
+
+model CompanyWorkTechnology {
+  companyWorkId Int
+  technologyId  Int
+  position      Int
+  companyWork   CompanyWork @relation(fields: [companyWorkId], references: [id], onDelete: Cascade)
+  technology    Technology  @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  @@id([companyWorkId, technologyId])
 }
 
 model PersonalProject {

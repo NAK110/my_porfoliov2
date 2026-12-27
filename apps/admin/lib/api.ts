@@ -1,4 +1,7 @@
 import {
+  companyWorkSaveSchema,
+  ownerCompanyWorkListSchema,
+  type CompanyWorkEdit,
   achievementsSaveSchema,
   contactLinksSaveSchema,
   educationSaveSchema,
@@ -259,6 +262,36 @@ export const deletePersonalProject = (id: number) =>
 
 export const orderPersonalProjects = (ids: number[]) =>
   changePersonalProjects('PUT', '/order', { ids });
+
+export async function getCompanyWork() {
+  return ownerCompanyWorkListSchema.parse(await request('/owner/company-work'));
+}
+
+async function changeCompanyWork(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return companyWorkSaveSchema.parse(
+    await request(`/owner/company-work${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addCompanyWork = (work: CompanyWorkEdit) =>
+  changeCompanyWork('POST', '', work);
+
+export const saveCompanyWork = (id: number, work: CompanyWorkEdit) =>
+  changeCompanyWork('PUT', `/${id}`, work);
+
+export const deleteCompanyWork = (id: number) =>
+  changeCompanyWork('DELETE', `/${id}`);
+
+export const orderCompanyWork = (ids: number[]) =>
+  changeCompanyWork('PUT', '/order', { ids });
 
 export async function getEducation() {
   return ownerEducationListSchema.parse(await request('/owner/education'));
