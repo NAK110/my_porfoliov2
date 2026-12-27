@@ -8,6 +8,7 @@ import { ApiError, authClient, getOwner } from '@/lib/api';
 import { AchievementsEditor } from './achievements';
 import { ContactLinksEditor } from './contact-links';
 import { EducationEditor } from './education';
+import { PersonalProjectsEditor } from './personal-projects';
 import { ProfileEditor } from './profile-form';
 import { RolesEditor } from './roles';
 import { SkillGroupsEditor } from './skill-groups';
@@ -64,6 +65,7 @@ export default function Home() {
           <ProfileEditor />
           <ContactLinksEditor />
           <RolesEditor />
+          <PersonalProjectsEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />
           <EducationEditor />

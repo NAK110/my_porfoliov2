@@ -71,6 +71,25 @@ model Role {
   hidden       Boolean @default(false)
 }
 
+model PersonalProject {
+  id       Int                   @id @default(autoincrement())
+  name     String
+  summary  String
+  position Int
+  hidden   Boolean               @default(false)
+  links    PersonalProjectLink[]
+}
+
+model PersonalProjectLink {
+  id        Int             @id @default(autoincrement())
+  projectId Int
+  label     String
+  url       String
+  position  Int
+  hidden    Boolean         @default(false)
+  project   PersonalProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
 // * Dates are kept as YYYY or YYYY-MM text, as precise as the Owner gave them.
 model Education {
   id          Int     @id @default(autoincrement())

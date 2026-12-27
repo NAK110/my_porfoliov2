@@ -6,15 +6,12 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import {
-  companyWork,
-  companyWorkOrganisation,
-  personalProjects,
-} from '@/lib/content';
+import { companyWork, companyWorkOrganisation } from '@/lib/content';
 import { getAchievements } from '@/lib/achievements';
 import { getContactLinks } from '@/lib/contact-links';
 import { dateName, periodName } from '@/lib/dates';
 import { getEducation } from '@/lib/education';
+import { getPersonalProjects } from '@/lib/personal-projects';
 import { getProfile } from '@/lib/profile';
 import { getRoles, periodOf } from '@/lib/roles';
 import { getSkills } from '@/lib/skills';
@@ -144,15 +141,23 @@ function Row({
 }
 
 export default async function Home() {
-  const [profile, contactLinks, skills, roles, education, achievements] =
-    await Promise.all([
-      getProfile(),
-      getContactLinks(),
-      getSkills(),
-      getRoles(),
-      getEducation(),
-      getAchievements(),
-    ]);
+  const [
+    profile,
+    contactLinks,
+    skills,
+    roles,
+    personalProjects,
+    education,
+    achievements,
+  ] = await Promise.all([
+    getProfile(),
+    getContactLinks(),
+    getSkills(),
+    getRoles(),
+    getPersonalProjects(),
+    getEducation(),
+    getAchievements(),
+  ]);
   // * After a promotion there are two, and the block belongs to the one still held.
   const atEmployer = roles.filter(
     role => role.organisation === companyWorkOrganisation
@@ -313,32 +318,36 @@ export default async function Home() {
           </Section>
         )}
 
-        <Section id="projects" title="Personal projects" order={3}>
-          {personalProjects.map(project => (
-            <div key={project.name} className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <h3>{project.name}</h3>
-                <div className="flex gap-3 text-sm pointer-coarse:gap-5">
-                  {project.links.map(link => (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      aria-label={`${project.name}: ${link.label}`}
-                      className={cn(
-                        'text-muted-foreground underline underline-offset-4 hover:text-foreground',
-                        inlineTap
-                      )}
-                    >
-                      {link.label}
-                    </a>
-                  ))}
+        {personalProjects.length > 0 && (
+          <Section id="projects" title="Personal projects" order={3}>
+            {personalProjects.map(project => (
+              <div key={project.id} className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h3>{project.name}</h3>
+                  <div className="flex gap-3 text-sm pointer-coarse:gap-5">
+                    {project.links.map((link, index) => (
+                      <a
+                        key={index}
+                        href={link.url}
+                        target="_blank"
+                        aria-label={`${project.name}: ${link.label}`}
+                        className={cn(
+                          'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                          inlineTap
+                        )}
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  {project.summary}
+                </p>
               </div>
-              <p className="text-sm text-muted-foreground">{project.summary}</p>
-            </div>
-          ))}
-        </Section>
+            ))}
+          </Section>
+        )}
 
         <Section id="skills" title="Skills" order={4}>
           <dl className="flex flex-col gap-3 text-sm">

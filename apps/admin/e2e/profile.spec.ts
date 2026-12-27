@@ -302,6 +302,61 @@ test('the Owner manages Roles', async ({ page, context }) => {
   await expect(others.getByText(organisation)).toBeHidden();
 });
 
+test('the Owner manages a Personal project', async ({ page, context }) => {
+  const name = `Compiler ${Date.now()}`;
+  const site = await context.newPage();
+  await signIn(page);
+  await page.goto(portalUrl);
+  const projects = page.getByRole('region', { name: 'Personal projects' });
+  const form = projects.locator('form').last();
+
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('Summary').fill('Compiles things.');
+  for (const [index, label] of ['Live', 'Code'].entries()) {
+    await form.getByRole('button', { name: 'Add link' }).click();
+    const link = form.getByRole('listitem', { name: `Link ${index + 1}` });
+    await link.getByLabel('Label').fill(label);
+    await link.getByLabel('Address').fill('https://compiler.example.com');
+  }
+  await form.getByRole('button', { name: 'Move link 2 up' }).click();
+  await form.getByRole('button', { name: 'Add project' }).click();
+  const added = projects.getByRole('listitem', { name, exact: true });
+  await expect(added).toBeVisible();
+
+  await site.goto(siteUrl);
+  const section = site.locator('#projects');
+  await expect(section.getByText(name)).toBeVisible();
+  await expect(
+    section.getByRole('link', { name: new RegExp(`^${name}: `) })
+  ).toHaveText(['Code', 'Live']);
+
+  await added.locator('summary').click();
+  await added.getByRole('button', { name: `Move ${name} up` }).click();
+  await expect(
+    projects.locator(':scope > ul > li').nth(4)
+  ).toHaveAccessibleName(name);
+
+  await added.getByRole('button', { name: 'Remove link 1' }).click();
+  await added.getByRole('checkbox', { name: 'Hidden from visitors' }).click();
+  await added.getByRole('button', { name: 'Save' }).click();
+  await expect(added.getByRole('status')).toHaveText(
+    'Saved. The public site is up to date.'
+  );
+  await site.reload();
+  await expect(section.getByText(name)).toBeHidden();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await added.getByRole('button', { name: `Delete ${name}` }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete' })
+    .click();
+  await expect(added).toBeHidden();
+});
+
 test('the Owner manages Education and Achievements', async ({
   page,
   context,
