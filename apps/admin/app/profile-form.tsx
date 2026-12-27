@@ -2,12 +2,14 @@
 
 import { profileEditSchema, type ProfileEdit } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { ApiError, getProfile, saveProfile } from '@/lib/api';
+import { getProfile, saveProfile } from '@/lib/api';
+import { fieldErrorsOf, SaveResult, useSave } from './save';
+import { ProfileFiles } from './profile-files';
 
 // * A Record, so that a field added to the schema cannot be left off the form.
 const fields: Record<
@@ -34,8 +36,13 @@ export function ProfileEditor() {
   });
 
   return (
-    <section className="flex w-full flex-col gap-4">
-      <h2 className="font-medium">Profile</h2>
+    <section
+      aria-labelledby="profile-title"
+      className="flex w-full flex-col gap-4"
+    >
+      <h2 id="profile-title" className="font-medium">
+        Profile
+      </h2>
       {profile.isPending && <p className="text-muted-foreground">Loading…</p>}
       {profile.isError && (
         <p role="alert">
@@ -43,7 +50,10 @@ export function ProfileEditor() {
         </p>
       )}
       {profile.data && (
-        <ProfileForm initial={profileEditSchema.parse(profile.data)} />
+        <>
+          <ProfileFiles profile={profile.data} />
+          <ProfileForm initial={profileEditSchema.parse(profile.data)} />
+        </>
       )}
     </section>
   );
@@ -51,18 +61,12 @@ export function ProfileEditor() {
 
 function ProfileForm({ initial }: { initial: ProfileEdit }) {
   const queryClient = useQueryClient();
-  const save = useMutation({
+  const save = useSave({
     mutationFn: saveProfile,
     onSuccess: ({ profile }) => {
       queryClient.setQueryData(['profile'], profile);
       // * Shows the values as stored, which the API has trimmed.
       form.reset(profileEditSchema.parse(profile));
-    },
-    onError: error => {
-      // * An ended session is noticed by the owner query, which leads back to sign-in.
-      if (error instanceof ApiError && [401, 403].includes(error.status)) {
-        void queryClient.invalidateQueries({ queryKey: ['owner'] });
-      }
     },
   });
   const form = useForm({
@@ -73,14 +77,10 @@ function ProfileForm({ initial }: { initial: ProfileEdit }) {
     // * The last save's messages no longer describe what is on screen.
     listeners: { onChange: () => save.reset() },
   });
-  const fieldErrors = save.error instanceof ApiError ? save.error.fields : {};
+  const fieldErrors = fieldErrorsOf(save.error);
   const wrongLabels = fieldNames
     .filter(name => fieldErrors[name])
     .map(name => fields[name].label);
-  const failure =
-    save.error instanceof ApiError
-      ? `The API answered ${save.error.status}.`
-      : 'The API could not be reached.';
 
   return (
     <form
@@ -140,22 +140,7 @@ function ProfileForm({ initial }: { initial: ProfileEdit }) {
           );
         })}
       </fieldset>
-      {save.isError && (
-        <p role="alert" className="text-destructive">
-          {wrongLabels.length > 0
-            ? `Not saved. Check: ${wrongLabels.join(', ')}.`
-            : `Not saved. ${failure} Try again.`}
-        </p>
-      )}
-      {save.data?.refreshed === false && (
-        <p role="alert">
-          Saved, but the public site could not be refreshed. It refreshes itself
-          about once an hour.
-        </p>
-      )}
-      <p role="status">
-        {save.data?.refreshed && 'Saved. The public site is up to date.'}
-      </p>
+      <SaveResult save={save} wrongLabels={wrongLabels} />
       <Button
         type="submit"
         size="lg"

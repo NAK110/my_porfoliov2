@@ -41,17 +41,18 @@ test('the Owner edits the Profile and sees the change on the site', async ({
   const name = page.getByLabel('Name', { exact: true });
   const stored = await name.inputValue();
 
+  const profile = page.getByRole('region', { name: 'Profile' });
   await name.fill('');
-  await page.getByRole('button', { name: 'Save' }).click();
+  await profile.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Not saved. Check: Name.')).toBeVisible();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
 
   await name.fill(stored);
   await page.getByLabel('Headline').fill(headline);
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status')).toHaveText(
-    'Saved. The public site is up to date.'
-  );
+  await profile.getByRole('button', { name: 'Save' }).click();
+  // * The Profile form is last in its region, after the two uploads.
+  const status = profile.getByRole('status').last();
+  await expect(status).toHaveText('Saved. The public site is up to date.');
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth
   );
@@ -59,10 +60,31 @@ test('the Owner edits the Profile and sees the change on the site', async ({
 
   // * A further edit is unsaved, so the Portal must stop saying it saved.
   await page.getByLabel('Location').fill('Somewhere else');
-  await expect(page.getByRole('status')).toBeEmpty();
+  await expect(status).toBeEmpty();
 
   await site.reload();
   await expect(site.getByText(headline)).toBeVisible();
+});
+
+test('the Owner replaces the résumé and the site serves it', async ({
+  page,
+  request,
+}) => {
+  const resume = Buffer.from(`%PDF-1.7\n% ${Date.now()}\n%%EOF\n`);
+  await signIn(page);
+  await page.goto(portalUrl);
+  const profile = page.getByRole('region', { name: 'Profile' });
+
+  await page.getByLabel('Résumé').setInputFiles({
+    name: 'cv.pdf',
+    mimeType: 'application/pdf',
+    buffer: resume,
+  });
+  await expect(profile.getByText('Saved.')).toBeVisible();
+
+  const served = await request.get(`${siteUrl}/resume.pdf`);
+  expect(served.headers()['content-type']).toBe('application/pdf');
+  expect(await served.body()).toEqual(resume);
 });
 
 test('the site refuses to refresh without the secret', async ({ request }) => {

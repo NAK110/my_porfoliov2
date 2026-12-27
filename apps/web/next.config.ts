@@ -1,6 +1,12 @@
 import type { NextConfig } from 'next';
 
+// * Where uploaded images are served from. Without it only local images load.
+const filesUrl = process.env.FILES_URL?.replace(/\/$/, '');
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: filesUrl ? [new URL(`${filesUrl}/**`)] : [],
+  },
   /* config options here */
   experimental: {
     agentFeedback: true,

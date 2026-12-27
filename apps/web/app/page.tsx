@@ -145,9 +145,19 @@ function Row({
 export default async function Home() {
   const profile = await getProfile();
   const links = [
-    { label: 'Résumé', href: profile.resume },
-    { label: 'Email', href: `mailto:${profile.email}` },
-    ...socials,
+    {
+      key: 'resume',
+      kind: 'resume' as const,
+      label: 'Résumé',
+      href: '/resume.pdf',
+    },
+    {
+      key: 'email',
+      kind: 'email' as const,
+      label: 'Email',
+      href: `mailto:${profile.email}`,
+    },
+    ...socials.map(link => ({ ...link, key: link.label, kind: undefined })),
   ];
 
   return (
@@ -180,7 +190,7 @@ export default async function Home() {
           >
             {links.map(link => (
               <a
-                key={link.label}
+                key={link.key}
                 href={link.href}
                 // * A mailto link opens the mail app and would leave a blank tab behind.
                 target={link.href.startsWith('mailto:') ? undefined : '_blank'}
@@ -189,7 +199,7 @@ export default async function Home() {
                   'pointer-coarse:h-11'
                 )}
               >
-                <SocialIcon label={link.label} />
+                <SocialIcon label={link.label} kind={link.kind} />
                 {link.label}
               </a>
             ))}

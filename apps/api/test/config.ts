@@ -1,4 +1,5 @@
 import type { AppConfig } from '../src/app';
+import { fakeStorage } from './storage';
 
 export const portalUrl = 'http://localhost:3001';
 export const ownerGithubId = '1001';
@@ -6,6 +7,7 @@ export const ownerGithubId = '1001';
 export const siteUrl = 'http://site.test';
 
 export const appConfig: AppConfig = {
+  storage: fakeStorage(),
   siteUrl,
   revalidateSecret: 'revalidate-secret',
   apiUrl: 'http://localhost:4000',

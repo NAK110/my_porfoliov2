@@ -23,7 +23,11 @@ export default defineConfig({
     {
       command: `pnpm --filter web build && pnpm --filter web exec next start -p ${new URL(siteUrl).port}`,
       url: siteUrl,
-      env: { API_URL: apiUrl, REVALIDATE_SECRET: secret },
+      env: {
+        API_URL: apiUrl,
+        FILES_URL: `${apiUrl}/files`,
+        REVALIDATE_SECRET: secret,
+      },
       timeout: 180_000,
     },
     {

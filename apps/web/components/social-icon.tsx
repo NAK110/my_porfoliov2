@@ -1,4 +1,4 @@
-import { FileText, Mail } from 'lucide-react';
+import { FileText, Link, Mail } from 'lucide-react';
 import { siGithub, siTelegram } from 'simple-icons';
 
 // * Copied from simple-icons 13.21.0, later releases dropped the LinkedIn logo: https://simpleicons.org
@@ -11,8 +11,17 @@ const logos: Record<string, string> = {
   Telegram: siTelegram.path,
 };
 
-export function SocialIcon({ label }: { label: string }) {
-  if (logos[label]) {
+// * The links that come from the Profile are told apart by kind, since the Owner may use any label.
+const profileIcons = { email: Mail, resume: FileText };
+
+export function SocialIcon({
+  label,
+  kind,
+}: {
+  label: string;
+  kind?: keyof typeof profileIcons;
+}) {
+  if (!kind && logos[label]) {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true" className="fill-current">
         <path d={logos[label]} />
@@ -20,6 +29,6 @@ export function SocialIcon({ label }: { label: string }) {
     );
   }
 
-  const Icon = label === 'Email' ? Mail : FileText;
+  const Icon = kind ? profileIcons[kind] : Link;
   return <Icon aria-hidden="true" />;
 }

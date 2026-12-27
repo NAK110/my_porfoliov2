@@ -2,7 +2,7 @@
 
 I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the source of my portfolio, a single page covering my work, projects, skills and education.
 
-**[vathanakkosal.site](https://www.vathanakkosal.site)** · [Résumé](apps/web/public/resume.pdf) · [LinkedIn](https://www.linkedin.com/in/kosal-vathanak-446230283/) · [Telegram](https://t.me/vathanakkosal)
+**[vathanakkosal.site](https://www.vathanakkosal.site)** · [Résumé](https://www.vathanakkosal.site/resume.pdf) · [LinkedIn](https://www.linkedin.com/in/kosal-vathanak-446230283/) · [Telegram](https://t.me/vathanakkosal)
 
 ## Stack
 
@@ -18,7 +18,8 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 
 ## How it works
 
-- The Profile (name, headline, introduction, email, portrait path, page title and description) lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The Profile lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The Owner uploads the portrait and résumé in the Portal. The API checks each file's content and stores it in Cloudflare R2 under a new address. `/resume.pdf` on the site serves the current résumé.
 - If the API is unreachable, the build fails and a running site keeps its last copy.
 - Dark is the default theme. An inline script applies a saved light choice before the first paint, so the page doesn't flash.
 - The technology strip stops scrolling and wraps into a list when the visitor prefers reduced motion.
@@ -43,6 +44,7 @@ cp apps/admin/.env.example apps/admin/.env.local
 
 # * Before starting, fill in the sign-in settings in apps/api/.env. The file says where each comes from.
 # * Set the same REVALIDATE_SECRET in apps/api/.env and apps/web/.env.local.
+# * Fill in the R2 settings in apps/api/.env, and set the same FILES_URL in apps/web/.env.local.
 pnpm --filter api db:migrate
 pnpm --filter api db:seed
 pnpm dev
@@ -81,12 +83,13 @@ apps/web/          the public site
   app/             page, layout, global styles, social image, sitemap, robots
   components/      theme toggle, technology strip, social icons, ui/ primitives
   lib/             page content and utilities
-  public/          portrait, résumé, favicons
+  public/          logos and favicons
 apps/admin/        the Portal, where the Owner edits content
 apps/api/          the API
   prisma/          database schema and migrations
   src/modules/     one folder per domain, see docs/adr/0004
-  src/shared/      database client and environment
+  src/shared/      database client, file storage and environment
+  seed-assets/     the portrait and résumé that the seed script uploads
   test/            tests over HTTP against a real PostgreSQL
 packages/contracts/  request and response schemas
 docs/adr/          architecture decisions
@@ -98,8 +101,9 @@ To add a shadcn component, run `pnpm dlx shadcn@latest add <name>` in `apps/web`
 
 ## Editing content
 
-- Change text, links and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
-- Edit the Profile's text and email in the Portal. The portrait and résumé paths are still changed in the database. The seed script does not overwrite the Profile.
+- Edit the Profile, portrait and résumé in the Portal.
+- Change the rest of the text and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The seed script fills only what is missing, so it does not overwrite your edits.
 - A new skill needs an entry in the icon map in [`apps/web/components/tech-marquee.tsx`](apps/web/components/tech-marquee.tsx). Without one it shows as text only.
-- `apps/web/public/resume.pdf` is a separate file. Update it when the content changes.
+- The résumé is a separate file. Upload a new one when the content changes.
 - Company work describes what a product does, my part and the tech stack. It leaves out business rules and infrastructure details.

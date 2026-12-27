@@ -52,3 +52,14 @@ export async function saveProfile(edit: ProfileEdit) {
     })
   );
 }
+
+export async function uploadProfileFile(
+  field: 'portrait' | 'resume',
+  file: File
+) {
+  const body = new FormData();
+  body.append('file', file);
+  return profileSaveSchema.parse(
+    await request(`/owner/profile/${field}`, { method: 'PUT', body })
+  );
+}

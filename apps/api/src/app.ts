@@ -10,8 +10,12 @@ import { profileOwnerRoutes, profileRoutes } from './modules/profile';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
 import { createSiteRefresh, type SiteConfig } from './shared/refresh-site';
+import type { FileStorage } from './shared/storage';
 
-export type AppConfig = AuthConfig & SiteConfig;
+export type AppConfig = AuthConfig &
+  SiteConfig & {
+    storage: FileStorage;
+  };
 
 export function createApp(db: Db, config: AppConfig) {
   const auth = createAuth(config);
@@ -22,7 +26,8 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(profileRoutes(db));
 
   const owner = ownerRouter(auth, config.ownerGithubId);
-  owner.use(profileOwnerRoutes(db, createSiteRefresh(config)));
+  const refreshSite = createSiteRefresh(config);
+  owner.use(profileOwnerRoutes(db, refreshSite, config.storage));
   app.use('/owner', owner);
 
   return app;

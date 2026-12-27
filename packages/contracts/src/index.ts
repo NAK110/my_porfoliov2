@@ -39,3 +39,6 @@ export const rejectionSchema = z.object({
   // * Keyed by field name, so the Portal can show each message beside its field.
   fields: z.record(z.string(), z.string()).optional(),
 });
+
+// ! Vercel refuses request bodies over 4.5 MB, so the limit leaves room for the rest of the form.
+export const maxUploadMegabytes = 4;
