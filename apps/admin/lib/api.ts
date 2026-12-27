@@ -13,10 +13,13 @@ import {
   profileSaveSchema,
   profileSchema,
   rejectionSchema,
+  ownerPersonalProjectsSchema,
+  personalProjectsSaveSchema,
   ownerRolesSchema,
   rolesSaveSchema,
   type RoleEdit,
   type ContactLinkEdit,
+  type PersonalProjectEdit,
   type ProfileEdit,
   type SkillGroupEdit,
   type TechnologyEdit,
@@ -221,6 +224,38 @@ export async function uploadRoleLogo(id: number, file: File) {
 
 export const removeRoleLogo = (id: number) =>
   changeRoles('DELETE', `/${id}/logo`);
+
+export async function getPersonalProjects() {
+  return ownerPersonalProjectsSchema.parse(
+    await request('/owner/personal-projects')
+  );
+}
+
+async function changePersonalProjects(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return personalProjectsSaveSchema.parse(
+    await request(`/owner/personal-projects${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addPersonalProject = (project: PersonalProjectEdit) =>
+  changePersonalProjects('POST', '', project);
+
+export const savePersonalProject = (id: number, project: PersonalProjectEdit) =>
+  changePersonalProjects('PUT', `/${id}`, project);
+
+export const deletePersonalProject = (id: number) =>
+  changePersonalProjects('DELETE', `/${id}`);
+
+export const orderPersonalProjects = (ids: number[]) =>
+  changePersonalProjects('PUT', '/order', { ids });
 
 export async function getCompanyWork() {
   return ownerCompanyWorkListSchema.parse(await request('/owner/company-work'));

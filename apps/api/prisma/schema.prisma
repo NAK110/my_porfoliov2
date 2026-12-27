@@ -96,3 +96,22 @@ model CompanyWorkTechnology {
 
   @@id([companyWorkId, technologyId])
 }
+
+model PersonalProject {
+  id       Int                   @id @default(autoincrement())
+  name     String
+  summary  String
+  position Int
+  hidden   Boolean               @default(false)
+  links    PersonalProjectLink[]
+}
+
+model PersonalProjectLink {
+  id        Int             @id @default(autoincrement())
+  projectId Int
+  label     String
+  url       String
+  position  Int
+  hidden    Boolean         @default(false)
+  project   PersonalProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}

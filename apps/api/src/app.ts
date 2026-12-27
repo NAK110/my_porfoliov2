@@ -10,6 +10,10 @@ import {
   contactLinkOwnerRoutes,
   contactLinkRoutes,
 } from './modules/contact-links';
+import {
+  personalProjectOwnerRoutes,
+  personalProjectRoutes,
+} from './modules/personal-projects';
 import { profileOwnerRoutes, profileRoutes } from './modules/profile';
 import {
   companyWorkOwnerRoutes,
@@ -38,6 +42,7 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(contactLinkRoutes(db));
   app.use(skillRoutes(db));
   app.use(roleRoutes(db));
+  app.use(personalProjectRoutes(db));
 
   const owner = ownerRouter(auth, config.ownerGithubId);
   const refreshSite = createSiteRefresh(config);
@@ -53,6 +58,7 @@ export function createApp(db: Db, config: AppConfig) {
   );
   owner.use(roleOwnerRoutes(db, refreshSite, config.storage));
   owner.use(companyWorkOwnerRoutes(db, refreshSite));
+  owner.use(personalProjectOwnerRoutes(db, refreshSite));
   app.use('/owner', owner);
 
   return app;

@@ -16,6 +16,7 @@ beforeEach(async () => {
   await db.skillGroup.deleteMany();
   await db.technology.deleteMany();
   await db.role.deleteMany();
+  await db.personalProject.deleteMany();
 });
 // * Other files clear the technologies, which tagged Company work would prevent.
 afterAll(async () => {
@@ -201,6 +202,36 @@ test('keeps Roles that are already there', async () => {
   const { body } = await request(app).get('/roles');
   expect(body).toHaveLength(2);
   expect(storage.stored).toEqual([]);
+});
+
+test("loads today's Personal projects with their links", async () => {
+  await seed(db, fakeStorage());
+
+  const { body } = await request(app).get('/personal-projects');
+
+  expect(body.map((project: { name: string }) => project.name)).toEqual([
+    'Doomsday Countdown',
+    'E-invitation',
+    'Luxora',
+    'CorpseHoarder',
+    'NAK Scrum',
+  ]);
+  expect(body[3].links).toEqual([
+    { label: 'Play', url: 'https://nak110.itch.io/corpse-hoarder' },
+    { label: 'Code', url: 'https://github.com/NAK110/CorpseHoarder' },
+    { label: 'Video', url: 'https://www.youtube.com/watch?v=I3YNO2YVRb0' },
+  ]);
+});
+
+test('keeps the Personal projects that are already there', async () => {
+  await db.personalProject.create({
+    data: { name: 'Mine', summary: 'Mine.', position: 0 },
+  });
+
+  await seed(db, fakeStorage());
+
+  const { body } = await request(app).get('/personal-projects');
+  expect(body).toMatchObject([{ name: 'Mine' }]);
 });
 
 test("loads today's Company work under the current employer", async () => {

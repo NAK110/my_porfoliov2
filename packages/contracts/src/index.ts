@@ -268,3 +268,42 @@ export const rolesSaveSchema = z.object({
   roles: ownerRolesSchema,
   refreshed: z.boolean(),
 });
+
+const personalProjectLinkEditSchema = z.object({
+  label: requiredText,
+  // ! Limited to web addresses, so that no `javascript:` link can reach the public page.
+  url: z.string().trim().pipe(webAddress),
+  hidden: z.boolean(),
+});
+
+export const personalProjectEditSchema = z.object({
+  name: requiredText,
+  summary: requiredText,
+  hidden: z.boolean(),
+  // * In the order shown.
+  links: z.array(personalProjectLinkEditSchema),
+});
+
+export type PersonalProjectEdit = z.infer<typeof personalProjectEditSchema>;
+
+export const personalProjectsSchema = z.array(
+  z.object({
+    id: z.number().int(),
+    name: z.string(),
+    summary: z.string(),
+    links: z.array(personalProjectLinkEditSchema.omit({ hidden: true })),
+  })
+);
+
+export const ownerPersonalProjectSchema = personalProjectEditSchema.extend({
+  id: z.number().int(),
+});
+
+export type OwnerPersonalProject = z.infer<typeof ownerPersonalProjectSchema>;
+
+export const ownerPersonalProjectsSchema = z.array(ownerPersonalProjectSchema);
+
+export const personalProjectsSaveSchema = z.object({
+  projects: ownerPersonalProjectsSchema,
+  refreshed: z.boolean(),
+});
