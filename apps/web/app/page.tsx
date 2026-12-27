@@ -13,10 +13,10 @@ import {
   otherRoles,
   personalProjects,
   site,
-  skills,
 } from '@/lib/content';
 import { getContactLinks } from '@/lib/contact-links';
 import { getProfile } from '@/lib/profile';
+import { getSkills } from '@/lib/skills';
 
 const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
 
@@ -143,10 +143,17 @@ function Row({
 }
 
 export default async function Home() {
-  const [profile, contactLinks] = await Promise.all([
+  const [profile, contactLinks, skills] = await Promise.all([
     getProfile(),
     getContactLinks(),
+    getSkills(),
   ]);
+  // * A technology in two groups scrolls past once.
+  const technologies = [
+    ...new Map(
+      skills.flatMap(group => group.technologies).map(tech => [tech.id, tech])
+    ).values(),
+  ];
   const links = [
     {
       key: 'resume',
@@ -216,7 +223,7 @@ export default async function Home() {
         </header>
 
         <div className="rise" style={rise(1)}>
-          <TechMarquee />
+          <TechMarquee technologies={technologies} />
         </div>
 
         <Section
@@ -319,13 +326,13 @@ export default async function Home() {
 
         <Section id="skills" title="Skills" order={4}>
           <dl className="flex flex-col gap-3 text-sm">
-            {skills.map(skill => (
+            {skills.map(group => (
               <div
-                key={skill.group}
+                key={group.id}
                 className="grid gap-1 sm:grid-cols-[10rem_1fr]"
               >
-                <dt className="text-muted-foreground">{skill.group}</dt>
-                <dd>{skill.items.join(', ')}</dd>
+                <dt className="text-muted-foreground">{group.name}</dt>
+                <dd>{group.technologies.map(tech => tech.name).join(', ')}</dd>
               </div>
             ))}
           </dl>

@@ -189,46 +189,6 @@ export const personalProjects: {
   },
 ];
 
-export const skills = [
-  {
-    group: 'Frontend',
-    items: [
-      'React',
-      'Next.js',
-      'Nuxt',
-      'TypeScript',
-      'Tailwind CSS',
-      'TanStack',
-    ],
-  },
-  {
-    group: 'Backend',
-    items: [
-      'Express',
-      'Laravel',
-      'Python',
-      'Prisma',
-      'MariaDB',
-      'MySQL',
-      'PostgreSQL',
-      'Redis',
-    ],
-  },
-  {
-    group: 'Operations',
-    items: [
-      'AWS',
-      'DigitalOcean',
-      'Docker',
-      'Prometheus',
-      'Grafana',
-      'Elasticsearch',
-    ],
-  },
-  { group: 'Mobile', items: ['Flutter'] },
-  { group: 'Hardware and games', items: ['Arduino', 'MQTT', 'Godot'] },
-];
-
 export const education = [
   {
     title: 'BSc in Computer Science',

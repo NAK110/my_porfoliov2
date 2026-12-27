@@ -41,6 +41,12 @@ export const images: FileKind = {
   refusal: 'Choose a JPEG, PNG or WebP image',
 };
 
+// * Without JPEG: an icon is shown as a silhouette, so it needs a transparent background.
+export const icons: FileKind = {
+  types: { 'image/png': 'png', 'image/webp': 'webp' },
+  refusal: 'Choose a PNG or WebP image',
+};
+
 export const pdfs: FileKind = {
   types: { 'application/pdf': 'pdf' },
   refusal: 'Choose a PDF file',

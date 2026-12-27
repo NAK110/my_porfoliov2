@@ -28,3 +28,31 @@ model ContactLink {
   position Int
   hidden   Boolean @default(false)
 }
+
+// * Exactly one of simpleIcon and iconUrl is set.
+model Technology {
+  id          Int                    @id @default(autoincrement())
+  name        String                 @unique
+  simpleIcon  String?
+  iconUrl     String?
+  skillGroups SkillGroupTechnology[]
+}
+
+model SkillGroup {
+  id           Int                    @id @default(autoincrement())
+  name         String
+  position     Int
+  hidden       Boolean                @default(false)
+  technologies SkillGroupTechnology[]
+}
+
+model SkillGroupTechnology {
+  skillGroupId Int
+  technologyId Int
+  position     Int
+  hidden       Boolean    @default(false)
+  skillGroup   SkillGroup @relation(fields: [skillGroupId], references: [id], onDelete: Cascade)
+  technology   Technology @relation(fields: [technologyId], references: [id], onDelete: Restrict)
+
+  @@id([skillGroupId, technologyId])
+}

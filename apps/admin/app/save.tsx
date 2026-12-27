@@ -22,6 +22,34 @@ export function useSave<Result, Value>(
   });
 }
 
+// * A change to a list, which answers the whole list as it is now stored.
+export function useListChange<Value, Saved extends { refreshed: boolean }>(
+  queryKey: string,
+  list: (saved: Saved) => unknown,
+  change: (value: Value) => Promise<Saved>,
+  after?: (saved: Saved) => void
+) {
+  const queryClient = useQueryClient();
+  return useSave({
+    mutationFn: change,
+    onSuccess: saved => {
+      queryClient.setQueryData([queryKey], list(saved));
+      after?.(saved);
+    },
+    // * The list has changed elsewhere, so it is fetched again before another try.
+    onSettled: (_saved, error) => {
+      if (!(error instanceof ApiError)) return;
+      const stale =
+        error.status === 404 ||
+        error.status === 409 ||
+        (error.status === 400 && Object.keys(error.fields).length === 0);
+      if (stale) {
+        void queryClient.invalidateQueries({ queryKey: [queryKey] });
+      }
+    },
+  });
+}
+
 export function fieldErrorsOf(error: Error | null) {
   return error instanceof ApiError ? error.fields : {};
 }
@@ -38,7 +66,10 @@ export function SaveResult({
 }) {
   const failure =
     save.error instanceof ApiError
-      ? `The API answered ${save.error.status}.`
+      ? // * A conflict carries the API's own words, which say what is in the way.
+        save.error.status === 409 && save.error.reason
+        ? `${save.error.reason}.`
+        : `The API answered ${save.error.status}.`
       : 'The API could not be reached.';
 
   return (

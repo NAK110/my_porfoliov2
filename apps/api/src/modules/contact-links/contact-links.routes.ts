@@ -1,16 +1,13 @@
 import {
   contactLinkEditSchema,
   contactLinksSchema,
-  orderSchema,
   ownerContactLinksSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
 import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
+import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
-
-// * The id settles the order of two links that were added at the same moment.
-const inOrder = [{ position: 'asc' as const }, { id: 'asc' as const }];
 
 export function contactLinkRoutes(db: Db) {
   const router = Router();
@@ -66,20 +63,16 @@ export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   // * Declared before `/:id`, which would otherwise take "order" for an id.
   router.put('/contact-links/order', async (request, response) => {
-    const order = orderSchema.safeParse(request.body);
-    const stored = await db.contactLink.findMany({ select: { id: true } });
-    const wanted = new Set(order.data?.ids);
-    if (
-      order.data?.ids.length !== stored.length ||
-      !stored.every(({ id }) => wanted.has(id))
-    ) {
-      response.status(400).json({
-        error: 'The list has changed. Reload and try again.',
-      });
+    const ids = newOrder(
+      request.body,
+      await db.contactLink.findMany({ select: { id: true } })
+    );
+    if (!ids) {
+      response.status(400).json({ error: staleOrder });
       return;
     }
     await db.$transaction(
-      order.data.ids.map((id, position) =>
+      ids.map((id, position) =>
         db.contactLink.update({ where: { id }, data: { position } })
       )
     );
@@ -119,10 +112,4 @@ export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
 function refuse(response: Response, fields: Record<string, string>) {
   response.status(400).json({ error: 'The link was not saved', fields });
-}
-
-// * Ids start at 1, so 0 matches nothing. Anything that is not an id in range becomes 0.
-function toId(value: unknown) {
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : 0;
 }

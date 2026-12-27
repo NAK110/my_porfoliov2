@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
 import { ContactLinksEditor } from './contact-links';
 import { ProfileEditor } from './profile-form';
+import { SkillGroupsEditor } from './skill-groups';
+import { TechnologiesEditor } from './technologies';
 
 export default function Home() {
   const router = useRouter();
@@ -58,6 +60,8 @@ export default function Home() {
         <>
           <ProfileEditor />
           <ContactLinksEditor />
+          <TechnologiesEditor />
+          <SkillGroupsEditor />
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">
               Signed in as {owner.data.name}.

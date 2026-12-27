@@ -6,61 +6,33 @@ import {
   type OwnerContactLink,
 } from '@portfolio/contracts';
 import { useForm } from '@tanstack/react-form';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  ApiError,
   addContactLink,
   deleteContactLink,
   getContactLinks,
   orderContactLinks,
   saveContactLink,
 } from '@/lib/api';
-import { fieldErrorsOf, SaveResult, useSave } from './save';
-
-type Saved = Awaited<ReturnType<typeof addContactLink>>;
+import { touch } from '@/lib/utils';
+import { ConfirmDelete } from './confirm-delete';
+import { fieldErrorsOf, SaveResult, useListChange } from './save';
 
 const blank: ContactLinkEdit = { label: '', url: '', hidden: false };
-const touch = 'pointer-coarse:h-11';
 
 function useContactLinkChange<Value>(
   change: (value: Value) => Promise<Saved>,
   after?: (saved: Saved) => void
 ) {
-  const queryClient = useQueryClient();
-  return useSave({
-    mutationFn: change,
-    onSuccess: saved => {
-      queryClient.setQueryData(['contact-links'], saved.links);
-      after?.(saved);
-    },
-    // * The list has changed elsewhere, so it is fetched again before another try.
-    onSettled: (_saved, error) => {
-      if (!(error instanceof ApiError)) return;
-      const stale =
-        error.status === 404 ||
-        (error.status === 400 && Object.keys(error.fields).length === 0);
-      if (stale) {
-        void queryClient.invalidateQueries({ queryKey: ['contact-links'] });
-      }
-    },
-  });
+  return useListChange('contact-links', saved => saved.links, change, after);
 }
+
+type Saved = Awaited<ReturnType<typeof addContactLink>>;
 
 export function ContactLinksEditor() {
   const links = useQuery({
@@ -172,64 +144,13 @@ function ExistingLink({
       >
         Down
       </Button>
-      <DeleteLink label={link.label} onDelete={onDelete} disabled={deleting} />
+      <ConfirmDelete
+        name={link.label}
+        title={`Delete the ${link.label} link?`}
+        onDelete={onDelete}
+        disabled={deleting}
+      />
     </LinkForm>
-  );
-}
-
-function DeleteLink({
-  label,
-  onDelete,
-  disabled,
-}: {
-  label: string;
-  onDelete: () => void;
-  disabled: boolean;
-}) {
-  // * Controlled, because the action button does not close the dialog by itself.
-  const [open, setOpen] = useState(false);
-
-  return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger
-        disabled={disabled}
-        render={
-          <Button
-            type="button"
-            variant="destructive"
-            size="lg"
-            className={touch}
-            aria-label={`Delete ${label}`}
-          />
-        }
-      >
-        Delete
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete the {label} link?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It is removed from the public site and cannot be brought back.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel size="lg" className={touch}>
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            variant="destructive"
-            size="lg"
-            className={touch}
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }
 

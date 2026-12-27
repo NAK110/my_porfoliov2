@@ -11,6 +11,7 @@ import {
   contactLinkRoutes,
 } from './modules/contact-links';
 import { profileOwnerRoutes, profileRoutes } from './modules/profile';
+import { skillOwnerRoutes, skillRoutes } from './modules/skills';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
 import { createSiteRefresh, type SiteConfig } from './shared/refresh-site';
@@ -29,11 +30,13 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(authRoutes(auth));
   app.use(profileRoutes(db));
   app.use(contactLinkRoutes(db));
+  app.use(skillRoutes(db));
 
   const owner = ownerRouter(auth, config.ownerGithubId);
   const refreshSite = createSiteRefresh(config);
   owner.use(profileOwnerRoutes(db, refreshSite, config.storage));
   owner.use(contactLinkOwnerRoutes(db, refreshSite));
+  owner.use(skillOwnerRoutes(db, refreshSite, config.storage));
   app.use('/owner', owner);
 
   return app;

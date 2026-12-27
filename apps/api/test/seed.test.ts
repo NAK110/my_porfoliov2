@@ -12,6 +12,8 @@ const app = createApp(db, appConfig);
 
 beforeEach(async () => {
   await db.profile.deleteMany();
+  await db.skillGroup.deleteMany();
+  await db.technology.deleteMany();
 });
 afterAll(() => db.$disconnect());
 
@@ -49,9 +51,12 @@ test("uploads today's portrait and résumé", async () => {
       readFile(new URL(`../seed-assets/${name}`, import.meta.url))
     )
   );
-  expect(storage.stored.map(file => file.body)).toEqual(files);
+  const uploaded = storage.stored.filter(
+    file => !file.key.startsWith('technology/')
+  );
+  expect(uploaded.map(file => file.body)).toEqual(files);
   expect([body.portrait, body.resume]).toEqual(
-    storage.stored.map(file => `${filesUrl}/${file.key}`)
+    uploaded.map(file => `${filesUrl}/${file.key}`)
   );
 });
 
@@ -97,4 +102,55 @@ test('loads the current contact links, and keeps them as they are', async () => 
     { label: 'GitHub', url: 'https://github.com/NAK110' },
     { label: 'LinkedIn' },
   ]);
+});
+
+test("loads today's skills with their icons", async () => {
+  const storage = fakeStorage();
+
+  await seed(db, storage);
+
+  const { body } = await request(app).get('/skills');
+  expect(body.map((group: { name: string }) => group.name)).toEqual([
+    'Frontend',
+    'Backend',
+    'Operations',
+    'Mobile',
+    'Hardware and games',
+  ]);
+  const operations = body[2].technologies;
+  expect(
+    operations.map((technology: { name: string }) => technology.name)
+  ).toEqual([
+    'AWS',
+    'DigitalOcean',
+    'Docker',
+    'Prometheus',
+    'Grafana',
+    'Elasticsearch',
+  ]);
+  const logo = storage.stored.find(file => file.key.startsWith('technology/'))!;
+  expect(operations[0].icon).toEqual({ url: `${filesUrl}/${logo.key}` });
+  expect(logo.contentType).toBe('image/png');
+  const technologies = body.flatMap(
+    (group: { technologies: { icon: { path?: string } }[] }) =>
+      group.technologies
+  );
+  expect(technologies).toHaveLength(24);
+  expect(
+    technologies.filter((technology: { icon: { path?: string } }) =>
+      Boolean(technology.icon.path)
+    )
+  ).toHaveLength(23);
+});
+
+test('keeps skills that are already there', async () => {
+  await seed(db, fakeStorage());
+  await db.skillGroup.deleteMany({ where: { name: 'Mobile' } });
+  const storage = fakeStorage();
+
+  await seed(db, storage);
+
+  const { body } = await request(app).get('/skills');
+  expect(body).toHaveLength(4);
+  expect(storage.stored).toEqual([]);
 });

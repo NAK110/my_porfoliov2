@@ -1,5 +1,10 @@
 import {
   contactLinksSaveSchema,
+  ownerSkillGroupsSchema,
+  ownerTechnologiesSchema,
+  simpleIconsSchema,
+  skillGroupsSaveSchema,
+  technologiesSaveSchema,
   ownerContactLinksSchema,
   ownerSchema,
   profileSaveSchema,
@@ -7,6 +12,8 @@ import {
   rejectionSchema,
   type ContactLinkEdit,
   type ProfileEdit,
+  type SkillGroupEdit,
+  type TechnologyEdit,
 } from '@portfolio/contracts';
 import { createAuthClient } from 'better-auth/client';
 
@@ -17,7 +24,8 @@ export const authClient = createAuthClient({ baseURL: apiUrl });
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly fields: Record<string, string> = {}
+    readonly fields: Record<string, string> = {},
+    readonly reason?: string
   ) {
     super(`The API answered ${status}`);
   }
@@ -33,7 +41,11 @@ async function request(path: string, init?: RequestInit) {
     const rejection = rejectionSchema.safeParse(
       await response.json().catch(() => null)
     );
-    throw new ApiError(response.status, rejection.data?.fields);
+    throw new ApiError(
+      response.status,
+      rejection.data?.fields,
+      rejection.data?.error
+    );
   }
   return response.json();
 }
@@ -96,3 +108,71 @@ export const deleteContactLink = (id: number) =>
 
 export const orderContactLinks = (ids: number[]) =>
   changeContactLinks('PUT', '/order', { ids });
+
+export async function searchSimpleIcons(search: string) {
+  return simpleIconsSchema.parse(
+    await request(`/owner/simple-icons?search=${encodeURIComponent(search)}`)
+  );
+}
+
+export async function getTechnologies() {
+  return ownerTechnologiesSchema.parse(await request('/owner/technologies'));
+}
+
+export type TechnologyInput = TechnologyEdit & { file: File | null };
+
+// * Always a form, because an uploaded icon travels with the name.
+async function sendTechnology(
+  method: 'POST' | 'PUT',
+  path: string,
+  { name, simpleIcon, file }: TechnologyInput
+) {
+  const body = new FormData();
+  body.append('name', name);
+  if (simpleIcon) body.append('simpleIcon', simpleIcon);
+  if (file) body.append('file', file);
+  return technologiesSaveSchema.parse(
+    await request(`/owner/technologies${path}`, { method, body })
+  );
+}
+
+export const addTechnology = (technology: TechnologyInput) =>
+  sendTechnology('POST', '', technology);
+
+export const saveTechnology = (id: number, technology: TechnologyInput) =>
+  sendTechnology('PUT', `/${id}`, technology);
+
+export const deleteTechnology = async (id: number) =>
+  technologiesSaveSchema.parse(
+    await request(`/owner/technologies/${id}`, { method: 'DELETE' })
+  );
+
+export async function getSkillGroups() {
+  return ownerSkillGroupsSchema.parse(await request('/owner/skill-groups'));
+}
+
+async function changeSkillGroups(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return skillGroupsSaveSchema.parse(
+    await request(`/owner/skill-groups${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addSkillGroup = (group: SkillGroupEdit) =>
+  changeSkillGroups('POST', '', group);
+
+export const saveSkillGroup = (id: number, group: SkillGroupEdit) =>
+  changeSkillGroups('PUT', `/${id}`, group);
+
+export const deleteSkillGroup = (id: number) =>
+  changeSkillGroups('DELETE', `/${id}`);
+
+export const orderSkillGroups = (ids: number[]) =>
+  changeSkillGroups('PUT', '/order', { ids });

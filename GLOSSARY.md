@@ -19,6 +19,14 @@ _Avoid_: Delightech project
 Something built outside any Role.
 _Avoid_: Side project, my project
 
+**Technology**:
+A tool or language the Owner works with, with one name and one icon.
+_Avoid_: Skill, tag
+
+**Skill group**:
+A named, ordered list of Technologies, shown in the Skills Section.
+_Avoid_: Category
+
 **Contact link**:
 A labelled web address in the page header, such as GitHub. The résumé and email links are not Contact links: they come from the Profile.
 

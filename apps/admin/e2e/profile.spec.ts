@@ -38,10 +38,10 @@ test('the Owner edits the Profile and sees the change on the site', async ({
     'href',
     siteUrl
   );
-  const name = page.getByLabel('Name', { exact: true });
+  const profile = page.getByRole('region', { name: 'Profile' });
+  const name = profile.getByLabel('Name', { exact: true });
   const stored = await name.inputValue();
 
-  const profile = page.getByRole('region', { name: 'Profile' });
   await name.fill('');
   await profile.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Not saved. Check: Name.')).toBeVisible();
@@ -130,6 +130,63 @@ test('the Owner manages a contact link', async ({ page, context }) => {
   await expect(added).toBeHidden();
   await site.reload();
   await expect(site.getByRole('link', { name: label })).toBeHidden();
+});
+
+test('the Owner adds a technology and puts it in a skill group', async ({
+  page,
+  context,
+}) => {
+  const stamp = Date.now();
+  const name = `Svelte ${stamp}`;
+  const groupName = `Extras ${stamp}`;
+  const site = await context.newPage();
+  await signIn(page);
+  await page.goto(portalUrl);
+  const technologies = page.getByRole('region', { name: 'Technologies' });
+  const groups = page.getByRole('region', { name: 'Skill groups' });
+
+  const form = technologies.locator('form').last();
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('Find an icon in Simple Icons').fill('svelte');
+  await form.getByRole('button', { name: 'Svelte', exact: true }).click();
+  await form.getByRole('button', { name: 'Add technology' }).click();
+  const added = technologies.getByRole('listitem', { name });
+  await expect(added).toBeVisible();
+
+  const newGroup = groups.locator('form').last();
+  await newGroup.getByLabel('Group name').fill(groupName);
+  await newGroup.getByRole('combobox', { name: 'Add a technology' }).click();
+  await page.getByRole('option', { name }).click();
+  await newGroup.getByRole('button', { name: 'Add group' }).click();
+  const group = groups.getByRole('listitem', { name: groupName, exact: true });
+  await expect(group).toBeVisible();
+
+  await site.goto(siteUrl);
+  const skills = site.locator('#skills');
+  await expect(skills.getByText(groupName)).toBeVisible();
+  // * The strip repeats its row, so the loop has no seam.
+  await expect(site.locator('.marquee').getByText(name)).toHaveCount(2);
+
+  await added.locator('summary').click();
+  await expect(
+    added.getByRole('button', { name: `Delete ${name}` })
+  ).toBeDisabled();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await group.locator('summary').click();
+  await group.getByRole('button', { name: `Delete ${groupName}` }).click();
+  const question = page.getByRole('alertdialog');
+  await question.getByRole('button', { name: 'Delete' }).click();
+  await expect(group).toBeHidden();
+
+  await added.getByRole('button', { name: `Delete ${name}` }).click();
+  await question.getByRole('button', { name: 'Delete' }).click();
+  await expect(added).toBeHidden();
+  await site.reload();
+  await expect(skills.getByText(groupName)).toBeHidden();
 });
 
 test('the site refuses to refresh without the secret', async ({ request }) => {

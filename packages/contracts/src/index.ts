@@ -78,3 +78,83 @@ export const orderSchema = z.object({
 
 // ! Vercel refuses request bodies over 4.5 MB, so the limit leaves room for the rest of the form.
 export const maxUploadMegabytes = 4;
+
+// * A Simple Icons logo is drawn from its path, and an uploaded one is loaded from its address.
+export const iconSchema = z.union([
+  z.object({ path: z.string() }),
+  z.object({ url: z.string() }),
+]);
+
+export type Icon = z.infer<typeof iconSchema>;
+
+// * The icon file of a technology travels beside these fields, so it is not among them.
+export const technologyEditSchema = z.object({
+  name: requiredText,
+  simpleIcon: z.string().optional(),
+});
+
+export type TechnologyEdit = z.infer<typeof technologyEditSchema>;
+
+const technologySchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  icon: iconSchema,
+});
+
+export type Technology = z.infer<typeof technologySchema>;
+
+export const ownerTechnologySchema = technologySchema.extend({
+  simpleIcon: z.string().nullable(),
+  // * The names of the skill groups that hold it. A technology in use cannot be deleted.
+  usedIn: z.array(z.string()),
+});
+
+export type OwnerTechnology = z.infer<typeof ownerTechnologySchema>;
+
+export const ownerTechnologiesSchema = z.array(ownerTechnologySchema);
+
+export const technologiesSaveSchema = z.object({
+  technologies: ownerTechnologiesSchema,
+  refreshed: z.boolean(),
+});
+
+export const simpleIconsSchema = z.array(
+  z.object({ slug: z.string(), title: z.string(), path: z.string() })
+);
+
+// * What visitors read: the visible skill groups, each with its visible technologies in order.
+export const skillsSchema = z.array(
+  z.object({
+    id: z.number().int(),
+    name: z.string(),
+    technologies: z.array(technologySchema),
+  })
+);
+
+export const skillGroupEditSchema = z.object({
+  name: requiredText,
+  hidden: z.boolean(),
+  // * In the order shown.
+  technologies: z
+    .array(z.object({ id: z.number().int(), hidden: z.boolean() }))
+    .refine(
+      technologies =>
+        new Set(technologies.map(({ id }) => id)).size === technologies.length,
+      'A technology is listed twice'
+    ),
+});
+
+export type SkillGroupEdit = z.infer<typeof skillGroupEditSchema>;
+
+export const ownerSkillGroupSchema = skillGroupEditSchema.extend({
+  id: z.number().int(),
+});
+
+export type OwnerSkillGroup = z.infer<typeof ownerSkillGroupSchema>;
+
+export const ownerSkillGroupsSchema = z.array(ownerSkillGroupSchema);
+
+export const skillGroupsSaveSchema = z.object({
+  groups: ownerSkillGroupsSchema,
+  refreshed: z.boolean(),
+});

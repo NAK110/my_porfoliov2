@@ -1,9 +1,11 @@
 import { seedContactLinks } from './modules/contact-links';
 import { seedProfile } from './modules/profile';
+import { seedSkills } from './modules/skills';
 import type { Db } from './shared/db';
 import type { FileStorage } from './shared/storage';
 
 export async function seed(db: Db, storage: FileStorage) {
   await seedProfile(db, storage);
   await seedContactLinks(db);
+  await seedSkills(db, storage);
 }
