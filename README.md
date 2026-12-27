@@ -53,6 +53,8 @@ pnpm dev
 
 The site runs at `http://localhost:3000`, the Portal at `http://localhost:3001` and the API at `http://localhost:4000`. The API's endpoints are listed at `http://localhost:4000/docs`, and as an OpenAPI document at `/openapi.json`.
 
+The API also reads `.env.development` and `.env.production` in `apps/api`. `pnpm dev`, `db:migrate` and `db:seed` use the development file, and `pnpm start` uses the production file. Set `NODE_ENV` to choose the other one, such as `NODE_ENV=production pnpm --filter api db:migrate`. A value in one of these files overrides the same value in `.env`, and a variable set in the shell overrides both.
+
 `SENTRY_DSN` in `apps/api/.env` is optional. When it is set, the API reports unexpected errors to that Sentry project.
 
 To use a hosted database such as a Neon branch, skip `docker run` and set `DATABASE_URL` in `apps/api/.env`.
