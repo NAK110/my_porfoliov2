@@ -12,7 +12,7 @@ import type { FileStorage } from '../../shared/storage';
 import { icons, receiveFile, storeFile } from '../../shared/upload';
 import { iconOf, isSimpleIcon, searchSimpleIcons } from './icons';
 
-// * Names, by technology id, of what other modules tag with it.
+// * Names, by technology id, of what in other modules lists it.
 export type TechnologyUsage = (db: Db) => Promise<Map<number, string[]>>;
 
 // ! Mount only on the Owner router, which checks the session first.

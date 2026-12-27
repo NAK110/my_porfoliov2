@@ -30,7 +30,7 @@ export async function listCompanyWork(db: Db) {
   return ownerCompanyWorkListSchema.parse(
     list.map(work => ({
       ...work,
-      technologyIds: work.technologies.map(tag => tag.technologyId),
+      technologyIds: work.technologies.map(link => link.technologyId),
     }))
   );
 }
@@ -135,7 +135,7 @@ export function companyWorkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   return router;
 }
 
-// * The names of the Company work that tags each technology, in order.
+// * The names of the Company work that lists each technology, in order.
 export async function companyWorkUsingTechnologies(db: Db) {
   const list = await db.companyWork.findMany({
     orderBy: inOrder,

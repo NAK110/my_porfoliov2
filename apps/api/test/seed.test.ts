@@ -264,7 +264,7 @@ test("loads today's Company work under the current employer", async () => {
   expect(
     others.flatMap((role: { companyWork: [] }) => role.companyWork)
   ).toEqual([]);
-  // * A technology added for a tag does not join a skill group.
+  // * A technology added for Company work does not join a skill group.
   const skills = await request(app).get('/skills');
   expect(JSON.stringify(skills.body)).not.toContain('BullMQ');
 });

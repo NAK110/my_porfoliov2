@@ -192,12 +192,12 @@ export default async function Home() {
     })),
   ];
 
-  const blocks: Record<SectionKey, (order: number) => React.ReactNode> = {
+  const render: Record<SectionKey, (order: number) => React.ReactNode> = {
+    // * Two Roles at one organisation, as after a promotion, cannot share an anchor.
     'current-roles': order =>
       rolesInFull.map((role, index) => (
         <Section
           key={role.id}
-          // * Two Roles at one organisation, as after a promotion, cannot share an anchor.
           id={
             anchors.indexOf(anchors[index]!) === index
               ? anchors[index]!
@@ -376,11 +376,11 @@ export default async function Home() {
             aria-label="Contact"
             className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap max-sm:[&>:last-child:nth-child(odd)]:col-span-2"
           >
+            {/* * A mailto link opens the mail app and would leave a blank tab behind, so it gets no target. */}
             {links.map(link => (
               <a
                 key={link.key}
                 href={link.href}
-                // * A mailto link opens the mail app and would leave a blank tab behind.
                 target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                 className={cn(
                   buttonVariants({ variant: 'outline', size: 'sm' }),
@@ -398,9 +398,9 @@ export default async function Home() {
           <TechMarquee technologies={technologies} />
         </div>
 
+        {/* * The animation delay follows the position, after the header and the strip. */}
         {sections.map((key, index) => (
-          // * The animation delay follows the position, after the header and the strip.
-          <Fragment key={key}>{blocks[key](index + 1)}</Fragment>
+          <Fragment key={key}>{render[key](index + 1)}</Fragment>
         ))}
       </main>
     </>

@@ -48,7 +48,7 @@ export function roleRoutes(db: Db) {
           db,
           roles.flatMap(role =>
             role.companyWork.flatMap(work =>
-              work.technologies.map(tag => tag.technologyId)
+              work.technologies.map(link => link.technologyId)
             )
           )
         )
@@ -63,8 +63,8 @@ export function roleRoutes(db: Db) {
             points: (work.points as { hidden: boolean }[]).filter(
               point => !point.hidden
             ),
-            technologies: work.technologies.map(tag =>
-              technologies.get(tag.technologyId)
+            technologies: work.technologies.map(link =>
+              technologies.get(link.technologyId)
             ),
           })),
         }))

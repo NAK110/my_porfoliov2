@@ -52,7 +52,7 @@ beforeEach(async () => {
   refreshedTags = [];
 });
 afterEach(() => vi.unstubAllGlobals());
-// * Other files clear the technologies, which tagged Company work would prevent.
+// * Other files clear the technologies, which Company work listing them would prevent.
 afterAll(async () => {
   await db.role.deleteMany();
   await db.$disconnect();
@@ -238,7 +238,7 @@ test.each([
   expect(stranger.status).toBe(403);
 });
 
-test('a technology tagged on Company work cannot be deleted', async () => {
+test('a technology listed on Company work cannot be deleted', async () => {
   await add();
 
   const listed = await asOwner('get', '/technologies');
