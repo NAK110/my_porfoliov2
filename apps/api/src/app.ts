@@ -15,6 +15,7 @@ import {
   contactLinkRoutes,
 } from './modules/contact-links';
 import { educationOwnerRoutes, educationRoutes } from './modules/education';
+import { exportOwnerRoutes } from './modules/export';
 import {
   personalProjectOwnerRoutes,
   personalProjectRoutes,
@@ -71,6 +72,7 @@ export function createApp(db: Db, config: AppConfig) {
   owner.use(personalProjectOwnerRoutes(db, refreshSite));
   owner.use(educationOwnerRoutes(db, refreshSite));
   owner.use(achievementOwnerRoutes(db, refreshSite));
+  owner.use(exportOwnerRoutes(db));
   app.use('/owner', owner);
 
   return app;

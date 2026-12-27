@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { apiUrl, portalUrl, siteUrl } from './urls';
 
@@ -570,4 +571,17 @@ test('the Owner reorders and hides Sections', async ({
     'Education',
     'Achievements',
   ]);
+});
+
+test('the Owner downloads all content as one file', async ({ page }) => {
+  await signIn(page);
+  await page.goto(portalUrl);
+
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Download all content' }).click();
+  const file = await download;
+
+  expect(file.suggestedFilename()).toBe('portfolio-content.json');
+  const content = JSON.parse(await readFile(await file.path(), 'utf8'));
+  expect(content.profile.name).toBe('Kosal Vathanak');
 });

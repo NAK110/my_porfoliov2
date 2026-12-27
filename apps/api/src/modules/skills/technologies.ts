@@ -10,6 +10,10 @@ export function findTechnologies(db: Db, ids: number[]) {
   });
 }
 
+export function listTechnologies(db: Db) {
+  return db.technology.findMany({ orderBy: { name: 'asc' } });
+}
+
 // * Answers the id of each name, adding those not yet listed. They join no skill group.
 export async function ensureTechnologies(
   db: Db,

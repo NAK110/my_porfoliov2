@@ -33,17 +33,20 @@ export function personalProjectRoutes(db: Db) {
 const positioned = (links: PersonalProjectEdit['links']) =>
   links.map((link, position) => ({ ...link, position }));
 
+export async function listPersonalProjects(db: Db) {
+  return ownerPersonalProjectsSchema.parse(
+    await db.personalProject.findMany({
+      orderBy: inOrder,
+      include: { links: { orderBy: inOrder } },
+    })
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function personalProjectOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () =>
-    ownerPersonalProjectsSchema.parse(
-      await db.personalProject.findMany({
-        orderBy: inOrder,
-        include: { links: { orderBy: inOrder } },
-      })
-    );
+  const all = () => listPersonalProjects(db);
 
   // * Every change answers the whole list, so the Portal never has to piece it together.
   const changed = async (response: Response, status = 200) => {

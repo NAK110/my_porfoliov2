@@ -8,8 +8,12 @@ import {
   type TechnologyUsage,
 } from './technologies.routes';
 
-export { skillRoutes } from './skill-groups.routes';
-export { ensureTechnologies, findTechnologies } from './technologies';
+export { listSkillGroups, skillRoutes } from './skill-groups.routes';
+export {
+  ensureTechnologies,
+  findTechnologies,
+  listTechnologies,
+} from './technologies';
 
 // ! Mount only on the Owner router, which checks the session first.
 export function skillOwnerRoutes(

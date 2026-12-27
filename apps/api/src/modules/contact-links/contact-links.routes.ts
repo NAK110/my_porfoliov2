@@ -23,14 +23,17 @@ export function contactLinkRoutes(db: Db) {
   return router;
 }
 
+export async function listContactLinks(db: Db) {
+  return ownerContactLinksSchema.parse(
+    await db.contactLink.findMany({ orderBy: inOrder })
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () =>
-    ownerContactLinksSchema.parse(
-      await db.contactLink.findMany({ orderBy: inOrder })
-    );
+  const all = () => listContactLinks(db);
 
   // * Every change answers the whole list, so the Portal never has to piece it together.
   const changed = async (response: Response, status = 200) => {

@@ -63,25 +63,27 @@ export function skillRoutes(db: Db) {
   return router;
 }
 
+export async function listSkillGroups(db: Db) {
+  const groups = await db.skillGroup.findMany({
+    orderBy: inOrder,
+    include: { technologies: { orderBy: byPosition } },
+  });
+  return ownerSkillGroupsSchema.parse(
+    groups.map(group => ({
+      ...group,
+      technologies: group.technologies.map(({ technologyId, hidden }) => ({
+        id: technologyId,
+        hidden,
+      })),
+    }))
+  );
+}
+
 // ! Mount only on the Owner router, which checks the session first.
 export function skillGroupOwnerRoutes(db: Db, refreshSite: RefreshSite) {
   const router = Router();
 
-  const all = async () => {
-    const groups = await db.skillGroup.findMany({
-      orderBy: inOrder,
-      include: { technologies: { orderBy: byPosition } },
-    });
-    return ownerSkillGroupsSchema.parse(
-      groups.map(group => ({
-        ...group,
-        technologies: group.technologies.map(({ technologyId, hidden }) => ({
-          id: technologyId,
-          hidden,
-        })),
-      }))
-    );
-  };
+  const all = () => listSkillGroups(db);
 
   const changed = async (response: Response, status = 200) => {
     response.status(status).json({

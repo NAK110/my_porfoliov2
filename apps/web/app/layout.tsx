@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import { InlineScript } from '@/components/inline-script';
 import { getContactLinks } from '@/lib/contact-links';
-import { site } from '@/lib/content';
+import { siteUrl } from '@/lib/site';
 import { getProfile } from '@/lib/profile';
 import { getRoles } from '@/lib/roles';
 import './globals.css';
@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { pageTitle: title, pageDescription: description } = profile;
 
   return {
-    metadataBase: new URL(site.url),
+    metadataBase: new URL(siteUrl),
     title,
     description,
     alternates: { canonical: '/' },
@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
       '@type': 'Organization',
       name: current.organisation,
     },
-    url: site.url,
+    url: siteUrl,
     email: profile.email,
     sameAs: contactLinks
       .map(link => link.url)

@@ -39,6 +39,9 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL!;
 
 export const authClient = createAuthClient({ baseURL: apiUrl });
 
+// * Opened by the browser itself, which sends the session cookie and saves the file.
+export const exportUrl = `${apiUrl}/owner/export`;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

@@ -1,2 +1,6 @@
-export { educationOwnerRoutes, educationRoutes } from './education.routes';
+export {
+  educationOwnerRoutes,
+  educationRoutes,
+  listEducation,
+} from './education.routes';
 export { seedEducation } from './education.seed';

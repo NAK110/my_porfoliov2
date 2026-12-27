@@ -6,11 +6,15 @@ import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { images, pdfs, receiveFile, storeFile } from '../../shared/upload';
 
+export function readProfile(db: Db) {
+  return db.profile.findUnique({ where: { id: 1 } });
+}
+
 export function profileRoutes(db: Db) {
   const router = Router();
 
   router.get('/profile', async (_request, response) => {
-    const profile = await db.profile.findUnique({ where: { id: 1 } });
+    const profile = await readProfile(db);
     if (!profile) {
       response.status(404).json({ error: 'No Profile yet' });
       return;
