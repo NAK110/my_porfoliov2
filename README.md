@@ -47,7 +47,7 @@ The site runs at `http://localhost:3000` and the API at `http://localhost:4000`.
 
 To use a hosted database such as a Neon branch, skip `docker run` and set `DATABASE_URL` in `apps/api/.env`.
 
-`pnpm build` needs the API running, so start it first with `pnpm --filter api start`.
+`pnpm build` needs the API running, so start it first with `pnpm --filter api start`. With that API still running, serve the built site with `pnpm --filter web start`, because `pnpm start` would launch a second API on the same port.
 
 ## Scripts
 
@@ -57,7 +57,7 @@ Run these from the repository root.
 | ---------------- | ------------------------------------------ |
 | `pnpm dev`       | Starts the site and API                    |
 | `pnpm build`     | Builds for production                      |
-| `pnpm start`     | Serves the production build                |
+| `pnpm start`     | Starts the API and built site              |
 | `pnpm test`      | Runs the API tests, needs Docker           |
 | `pnpm lint`      | Runs Oxlint on the whole repository        |
 | `pnpm lint:fix`  | Fixes what Oxlint can                      |

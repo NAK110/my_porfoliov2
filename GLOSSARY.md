@@ -4,6 +4,9 @@ The public site that presents Kosal Vathanak's work to recruiters and engineerin
 
 ## Language
 
+**Profile**:
+The Owner's name, headline, location, introduction, email, portrait, résumé and the page's title and description. There is one.
+
 **Role**:
 A position held at one organisation over a period.
 _Avoid_: Job, experience item
