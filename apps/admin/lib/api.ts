@@ -2,7 +2,13 @@ import {
   companyWorkSaveSchema,
   ownerCompanyWorkListSchema,
   type CompanyWorkEdit,
+  achievementsSaveSchema,
   contactLinksSaveSchema,
+  educationSaveSchema,
+  ownerAchievementsSchema,
+  ownerEducationListSchema,
+  type AchievementEdit,
+  type EducationEdit,
   ownerSkillGroupsSchema,
   ownerTechnologiesSchema,
   simpleIconsSchema,
@@ -286,3 +292,63 @@ export const deleteCompanyWork = (id: number) =>
 
 export const orderCompanyWork = (ids: number[]) =>
   changeCompanyWork('PUT', '/order', { ids });
+
+export async function getEducation() {
+  return ownerEducationListSchema.parse(await request('/owner/education'));
+}
+
+async function changeEducation(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return educationSaveSchema.parse(
+    await request(`/owner/education${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addEducation = (entry: EducationEdit) =>
+  changeEducation('POST', '', entry);
+
+export const saveEducation = (id: number, entry: EducationEdit) =>
+  changeEducation('PUT', `/${id}`, entry);
+
+export const deleteEducation = (id: number) =>
+  changeEducation('DELETE', `/${id}`);
+
+export const orderEducation = (ids: number[]) =>
+  changeEducation('PUT', '/order', { ids });
+
+export async function getAchievements() {
+  return ownerAchievementsSchema.parse(await request('/owner/achievements'));
+}
+
+async function changeAchievements(
+  method: 'POST' | 'PUT' | 'DELETE',
+  path = '',
+  body?: object
+) {
+  return achievementsSaveSchema.parse(
+    await request(`/owner/achievements${path}`, {
+      method,
+      headers: { 'content-type': 'application/json' },
+      body: body && JSON.stringify(body),
+    })
+  );
+}
+
+export const addAchievement = (entry: AchievementEdit) =>
+  changeAchievements('POST', '', entry);
+
+export const saveAchievement = (id: number, entry: AchievementEdit) =>
+  changeAchievements('PUT', `/${id}`, entry);
+
+export const deleteAchievement = (id: number) =>
+  changeAchievements('DELETE', `/${id}`);
+
+export const orderAchievements = (ids: number[]) =>
+  changeAchievements('PUT', '/order', { ids });

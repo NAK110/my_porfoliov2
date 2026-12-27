@@ -307,3 +307,104 @@ export const personalProjectsSaveSchema = z.object({
   projects: ownerPersonalProjectsSchema,
   refreshed: z.boolean(),
 });
+
+// * A date is as precise as the Owner knows it: a year, or a month.
+const yearOrMonth = z
+  .string()
+  .regex(
+    /^\d{4}(-(0[1-9]|1[0-2]))?$/,
+    'Enter a year as YYYY or a month as YYYY-MM'
+  );
+
+const optionalWebAddress = z
+  .string()
+  .trim()
+  .pipe(z.union([z.literal(''), webAddress], 'Enter a web address'));
+
+// * When only one side names a month, the two are compared by year.
+const endsBeforeStart = (start: string, end: string) => {
+  const shared = Math.min(start.length, end.length);
+  return end.slice(0, shared) < start.slice(0, shared);
+};
+
+export const educationEditSchema = z
+  .object({
+    title: requiredText,
+    institution: requiredText,
+    url: optionalWebAddress,
+    startDate: yearOrMonth,
+    // * Empty while the studies go on.
+    endDate: z.union(
+      [z.literal(''), yearOrMonth],
+      'Enter a year as YYYY or a month as YYYY-MM'
+    ),
+    hidden: z.boolean(),
+  })
+  .refine(
+    ({ startDate, endDate }) =>
+      !endDate || !endsBeforeStart(startDate, endDate),
+    { path: ['endDate'], message: 'The end is before the start' }
+  );
+
+export type EducationEdit = z.infer<typeof educationEditSchema>;
+
+const educationSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  institution: z.string(),
+  url: z.string().nullable(),
+  startDate: z.string(),
+  endDate: z.string().nullable(),
+});
+
+export type Education = z.infer<typeof educationSchema>;
+
+export const educationListSchema = z.array(educationSchema);
+
+export const ownerEducationSchema = educationSchema.extend({
+  hidden: z.boolean(),
+});
+
+export type OwnerEducation = z.infer<typeof ownerEducationSchema>;
+
+export const ownerEducationListSchema = z.array(ownerEducationSchema);
+
+export const educationSaveSchema = z.object({
+  education: ownerEducationListSchema,
+  refreshed: z.boolean(),
+});
+
+export const achievementEditSchema = z.object({
+  title: requiredText,
+  organisation: requiredText,
+  url: optionalWebAddress,
+  date: yearOrMonth,
+  hidden: z.boolean(),
+});
+
+export type AchievementEdit = z.infer<typeof achievementEditSchema>;
+
+const achievementSchema = z.object({
+  id: z.number().int(),
+  title: z.string(),
+  organisation: z.string(),
+  url: z.string().nullable(),
+  date: z.string(),
+});
+
+export type Achievement = z.infer<typeof achievementSchema>;
+
+export const achievementsSchema = z.array(achievementSchema);
+
+export const ownerAchievementSchema = achievementSchema.extend({
+  hidden: z.boolean(),
+});
+
+export type OwnerAchievement = z.infer<typeof ownerAchievementSchema>;
+
+export const ownerAchievementsSchema = z.array(ownerAchievementSchema);
+
+export const achievementsSaveSchema = z.object({
+  achievements: ownerAchievementsSchema,
+  refreshed: z.boolean(),
+});

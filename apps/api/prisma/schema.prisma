@@ -115,3 +115,25 @@ model PersonalProjectLink {
   hidden    Boolean         @default(false)
   project   PersonalProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
+
+// * Dates are kept as YYYY or YYYY-MM text, as precise as the Owner gave them.
+model Education {
+  id          Int     @id @default(autoincrement())
+  title       String
+  institution String
+  url         String?
+  startDate   String
+  endDate     String?
+  position    Int
+  hidden      Boolean @default(false)
+}
+
+model Achievement {
+  id           Int     @id @default(autoincrement())
+  title        String
+  organisation String
+  url          String?
+  date         String
+  position     Int
+  hidden       Boolean @default(false)
+}

@@ -1,4 +1,6 @@
+import { seedAchievements } from './modules/achievements';
 import { seedContactLinks } from './modules/contact-links';
+import { seedEducation } from './modules/education';
 import { seedPersonalProjects } from './modules/personal-projects';
 import { seedProfile } from './modules/profile';
 import { seedCompanyWork, seedRoles } from './modules/roles';
@@ -13,4 +15,6 @@ export async function seed(db: Db, storage: FileStorage) {
   await seedRoles(db, storage);
   await seedCompanyWork(db, storage);
   await seedPersonalProjects(db);
+  await seedEducation(db);
+  await seedAchievements(db);
 }

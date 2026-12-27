@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
+import { AchievementsEditor } from './achievements';
 import { CompanyWorkEditor } from './company-work';
 import { ContactLinksEditor } from './contact-links';
+import { EducationEditor } from './education';
 import { PersonalProjectsEditor } from './personal-projects';
 import { ProfileEditor } from './profile-form';
 import { RolesEditor } from './roles';
@@ -68,6 +70,8 @@ export default function Home() {
           <PersonalProjectsEditor />
           <TechnologiesEditor />
           <SkillGroupsEditor />
+          <EducationEditor />
+          <AchievementsEditor />
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">
               Signed in as {owner.data.name}.

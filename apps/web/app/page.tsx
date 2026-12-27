@@ -6,8 +6,10 @@ import { ThemeToggle } from '@/components/theme-toggle';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { achievements, education } from '@/lib/content';
+import { getAchievements } from '@/lib/achievements';
 import { getContactLinks } from '@/lib/contact-links';
+import { dateName, periodName } from '@/lib/dates';
+import { getEducation } from '@/lib/education';
 import { getPersonalProjects } from '@/lib/personal-projects';
 import { getProfile } from '@/lib/profile';
 import { getRoles, periodOf } from '@/lib/roles';
@@ -138,14 +140,23 @@ function Row({
 }
 
 export default async function Home() {
-  const [profile, contactLinks, skills, roles, personalProjects] =
-    await Promise.all([
-      getProfile(),
-      getContactLinks(),
-      getSkills(),
-      getRoles(),
-      getPersonalProjects(),
-    ]);
+  const [
+    profile,
+    contactLinks,
+    skills,
+    roles,
+    personalProjects,
+    education,
+    achievements,
+  ] = await Promise.all([
+    getProfile(),
+    getContactLinks(),
+    getSkills(),
+    getRoles(),
+    getPersonalProjects(),
+    getEducation(),
+    getAchievements(),
+  ]);
   const rolesInFull = roles.filter(role => role.companyWork.length > 0);
   const otherRoles = roles.filter(role => role.companyWork.length === 0);
   // * Links are shared as `#delightech`, so the anchor is the organisation's name.
@@ -359,29 +370,33 @@ export default async function Home() {
           </dl>
         </Section>
 
-        <Section id="education" title="Education" order={5}>
-          {education.map(item => (
-            <Row
-              key={item.title}
-              title={item.title}
-              href={item.href}
-              detail={item.institution}
-              period={item.period}
-            />
-          ))}
-        </Section>
+        {education.length > 0 && (
+          <Section id="education" title="Education" order={5}>
+            {education.map(item => (
+              <Row
+                key={item.id}
+                title={item.title}
+                href={item.url ?? undefined}
+                detail={item.institution}
+                period={periodName(item.startDate, item.endDate)}
+              />
+            ))}
+          </Section>
+        )}
 
-        <Section id="achievements" title="Achievements" order={6}>
-          {achievements.map(item => (
-            <Row
-              key={item.title}
-              title={item.title}
-              href={item.href}
-              detail={item.organization}
-              period={item.date}
-            />
-          ))}
-        </Section>
+        {achievements.length > 0 && (
+          <Section id="achievements" title="Achievements" order={6}>
+            {achievements.map(item => (
+              <Row
+                key={item.id}
+                title={item.title}
+                href={item.url ?? undefined}
+                detail={item.organisation}
+                period={dateName(item.date)}
+              />
+            ))}
+          </Section>
+        )}
       </main>
     </>
   );
