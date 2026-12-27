@@ -5,7 +5,13 @@ import {
 import { Router, type Response } from 'express';
 import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import { findTechnologies } from '../skills';
 
@@ -24,7 +30,7 @@ export async function listCompanyWork(db: Db) {
   return ownerCompanyWorkListSchema.parse(
     list.map(work => ({
       ...work,
-      technologyIds: work.technologies.map(tag => tag.technologyId),
+      technologyIds: work.technologies.map(link => link.technologyId),
     }))
   );
 }
@@ -35,16 +41,12 @@ export function companyWorkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   const all = () => listCompanyWork(db);
 
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      companyWork: await all(),
-      refreshed: await refreshSite('roles'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such Company work' });
-  };
+  const { changed, notFound, changedOne } = listAnswers(
+    'companyWork',
+    all,
+    () => refreshSite('roles'),
+    'No such Company work'
+  );
 
   // * Answers what to store, or nothing after telling the Owner what is wrong.
   async function readWork(body: unknown, response: Response) {
@@ -87,31 +89,23 @@ export function companyWorkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     await db.companyWork.create({
       data: {
         ...data.work,
-        position: (last._max.position ?? 0) + 1,
+        position: positionAfter(last),
         technologies: { create: data.technologies },
       },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
   // * One order covers every Role, so each Role's Company work follows its place in it.
-  router.put('/company-work/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.companyWork.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.companyWork.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/company-work',
+    db,
+    changed,
+    () => db.companyWork.findMany({ select: { id: true } }),
+    (id, position) =>
+      db.companyWork.update({ where: { id }, data: { position } })
+  );
 
   router.put('/company-work/:id', async (request, response) => {
     const id = toId(request.params.id);
@@ -135,17 +129,13 @@ export function companyWorkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     const { count } = await db.companyWork.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;
 }
 
-// * The names of the Company work that tags each technology, in order.
+// * The names of the Company work that lists each technology, in order.
 export async function companyWorkUsingTechnologies(db: Db) {
   const list = await db.companyWork.findMany({
     orderBy: inOrder,

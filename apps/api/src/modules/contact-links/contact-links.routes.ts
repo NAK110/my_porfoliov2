@@ -4,9 +4,15 @@ import {
   ownerContactLinksSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 
 export function contactLinkRoutes(db: Db) {
@@ -23,7 +29,7 @@ export function contactLinkRoutes(db: Db) {
   return router;
 }
 
-export async function listContactLinks(db: Db) {
+export async function listContactLinks(db: DbClient) {
   return ownerContactLinksSchema.parse(
     await db.contactLink.findMany({ orderBy: inOrder })
   );
@@ -35,17 +41,12 @@ export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   const all = () => listContactLinks(db);
 
-  // * Every change answers the whole list, so the Portal never has to piece it together.
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      links: await all(),
-      refreshed: await refreshSite('contact-links'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such contact link' });
-  };
+  const { changed, changedOne } = listAnswers(
+    'links',
+    all,
+    () => refreshSite('contact-links'),
+    'No such contact link'
+  );
 
   router.get('/contact-links', async (_request, response) => {
     response.json(await all());
@@ -59,28 +60,20 @@ export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     }
     const last = await db.contactLink.aggregate({ _max: { position: true } });
     await db.contactLink.create({
-      data: { ...link.data, position: (last._max.position ?? 0) + 1 },
+      data: { ...link.data, position: positionAfter(last) },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
-  router.put('/contact-links/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.contactLink.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.contactLink.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/contact-links',
+    db,
+    changed,
+    () => db.contactLink.findMany({ select: { id: true } }),
+    (id, position) =>
+      db.contactLink.update({ where: { id }, data: { position } })
+  );
 
   router.put('/contact-links/:id', async (request, response) => {
     const link = contactLinkEditSchema.safeParse(request.body);
@@ -92,22 +85,14 @@ export function contactLinkOwnerRoutes(db: Db, refreshSite: RefreshSite) {
       where: { id: toId(request.params.id) },
       data: link.data,
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   router.delete('/contact-links/:id', async (request, response) => {
     const { count } = await db.contactLink.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;

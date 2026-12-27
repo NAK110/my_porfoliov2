@@ -1,12 +1,19 @@
 import {
+  currentRoleSchema,
   ownerRolesSchema,
   roleEditSchema,
   rolesSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { images, receiveFile, storeFile } from '../../shared/upload';
@@ -42,7 +49,7 @@ export function roleRoutes(db: Db) {
           db,
           roles.flatMap(role =>
             role.companyWork.flatMap(work =>
-              work.technologies.map(tag => tag.technologyId)
+              work.technologies.map(link => link.technologyId)
             )
           )
         )
@@ -57,8 +64,8 @@ export function roleRoutes(db: Db) {
             points: (work.points as { hidden: boolean }[]).filter(
               point => !point.hidden
             ),
-            technologies: work.technologies.map(tag =>
-              technologies.get(tag.technologyId)
+            technologies: work.technologies.map(link =>
+              technologies.get(link.technologyId)
             ),
           })),
         }))
@@ -66,10 +73,19 @@ export function roleRoutes(db: Db) {
     );
   });
 
+  // * For the structured data, which names the employer whether or not the Sections are shown.
+  router.get('/current-role', async (_request, response) => {
+    const current = await db.role.findFirst({
+      where: { hidden: false, endMonth: null },
+      orderBy: inOrder,
+    });
+    response.json(currentRoleSchema.parse(current));
+  });
+
   return router;
 }
 
-export async function listRoles(db: Db) {
+export async function listRoles(db: DbClient) {
   return ownerRolesSchema.parse(await db.role.findMany({ orderBy: inOrder }));
 }
 
@@ -83,16 +99,12 @@ export function roleOwnerRoutes(
 
   const all = () => listRoles(db);
 
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      roles: await all(),
-      refreshed: await refreshSite('roles'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such Role' });
-  };
+  const { changed, notFound, changedOne } = listAnswers(
+    'roles',
+    all,
+    () => refreshSite('roles'),
+    'No such Role'
+  );
 
   // * Answers what to store, or nothing after telling the Owner what is wrong.
   function readRole(body: unknown, response: Response) {
@@ -117,28 +129,19 @@ export function roleOwnerRoutes(
     if (!data) return;
     const last = await db.role.aggregate({ _max: { position: true } });
     await db.role.create({
-      data: { ...data, position: (last._max.position ?? 0) + 1 },
+      data: { ...data, position: positionAfter(last) },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
-  router.put('/roles/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.role.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.role.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/roles',
+    db,
+    changed,
+    () => db.role.findMany({ select: { id: true } }),
+    (id, position) => db.role.update({ where: { id }, data: { position } })
+  );
 
   router.put('/roles/:id', async (request, response) => {
     const data = readRole(request.body, response);
@@ -147,11 +150,7 @@ export function roleOwnerRoutes(
       where: { id: toId(request.params.id) },
       data,
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   router.put('/roles/:id/logo', receiveFile, async (request, response) => {
@@ -184,22 +183,14 @@ export function roleOwnerRoutes(
       where: { id: toId(request.params.id) },
       data: { logo: null },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   router.delete('/roles/:id', async (request, response) => {
     const { count } = await db.role.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;

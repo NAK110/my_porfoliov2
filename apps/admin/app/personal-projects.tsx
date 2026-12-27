@@ -20,7 +20,7 @@ import {
   orderPersonalProjects,
   savePersonalProject,
 } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
 
@@ -38,12 +38,6 @@ const linkFields = [
   { name: 'label', label: 'Label', type: 'text' },
   { name: 'url', label: 'Address', type: 'url' },
 ] as const;
-
-function swapped<Item>(items: Item[], from: number, to: number) {
-  const next = [...items];
-  [next[from], next[to]] = [next[to]!, next[from]!];
-  return next;
-}
 
 function useProjectChange<Value>(
   change: (value: Value) => Promise<Saved>,
@@ -310,9 +304,9 @@ function ProjectForm({
             return (
               <div className="flex flex-col items-start gap-3">
                 <ol className="flex w-full flex-col gap-3">
+                  {/* * A link has no id until it is saved, and every input is controlled. */}
                   {links.map((link, index) => (
                     <li
-                      // * A link has no id until it is saved, and every input is controlled.
                       key={index}
                       aria-label={`Link ${index + 1}`}
                       className="flex flex-col gap-2 border-l pl-3"

@@ -14,7 +14,11 @@ import {
 } from '@/lib/api';
 import { DatedEntries, type Kind } from './dated-entries';
 
-const kind: Kind<EducationEdit, OwnerEducation> = {
+const kind: Kind<
+  EducationEdit,
+  OwnerEducation,
+  Awaited<ReturnType<typeof addEducation>>
+> = {
   id: 'education',
   title: 'Education',
   noun: 'Education',
@@ -47,7 +51,7 @@ const kind: Kind<EducationEdit, OwnerEducation> = {
   save: saveEducation,
   remove: deleteEducation,
   order: orderEducation,
-  list: saved => (saved as Awaited<ReturnType<typeof addEducation>>).education,
+  list: saved => saved.education,
 };
 
 export function EducationEditor() {

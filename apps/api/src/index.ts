@@ -1,6 +1,9 @@
+// * First, so that Sentry is listening before anything else is loaded.
+import './shared/sentry';
 import { createApp } from './app';
 import { createDb } from './shared/db';
 import { r2Env, requireEnv } from './shared/env';
+import { logger } from './shared/logger';
 import { createR2Storage } from './shared/storage';
 
 const port = Number(process.env.PORT ?? 4000);
@@ -16,6 +19,7 @@ createApp(createDb(requireEnv('DATABASE_URL')), {
   siteUrl: requireEnv('SITE_URL'),
   revalidateSecret: requireEnv('REVALIDATE_SECRET'),
   storage: createR2Storage(r2Env()),
+  behindProxy: Boolean(process.env.VERCEL),
 }).listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
+  logger.info(`API listening on http://localhost:${port}`);
 });

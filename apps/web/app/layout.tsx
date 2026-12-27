@@ -4,7 +4,7 @@ import { InlineScript } from '@/components/inline-script';
 import { getContactLinks } from '@/lib/contact-links';
 import { siteUrl } from '@/lib/site';
 import { getProfile } from '@/lib/profile';
-import { getRoles } from '@/lib/roles';
+import { getCurrentRole } from '@/lib/roles';
 import './globals.css';
 
 const inter = Inter({
@@ -44,7 +44,6 @@ export async function generateMetadata(): Promise<Metadata> {
       ],
       apple: '/favicon/apple-touch-icon.png',
     },
-    manifest: '/favicon/site.webmanifest',
   };
 }
 
@@ -54,22 +53,19 @@ export const viewport: Viewport = { colorScheme: 'dark light' };
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const [profile, contactLinks, roles] = await Promise.all([
+  const [profile, contactLinks, current] = await Promise.all([
     getProfile(),
     getContactLinks(),
-    getRoles(),
+    getCurrentRole(),
   ]);
-  // * The Owner's order settles which of two ongoing Roles is the current one.
-  const current = roles.find(role => !role.endMonth);
   const person = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: profile.name,
     jobTitle: current?.title,
-    worksFor: current && {
-      '@type': 'Organization',
-      name: current.organisation,
-    },
+    worksFor: current
+      ? { '@type': 'Organization', name: current.organisation }
+      : undefined,
     url: siteUrl,
     email: profile.email,
     sameAs: contactLinks
@@ -87,7 +83,11 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
         <InlineScript html={themeScript} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(person) }}
+          dangerouslySetInnerHTML={{
+            // * Escaped, so that no text can close the script tag and start markup.
+            // * node_modules/next/dist/docs/app/guides/json-ld.md
+            __html: JSON.stringify(person).replace(/</g, '\\u003c'),
+          }}
         />
       </head>
       <body className="min-h-full">{children}</body>

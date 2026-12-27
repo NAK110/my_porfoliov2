@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Db } from '../../shared/db';
+import type { DbClient } from '../../shared/db';
 import type { FileStorage } from '../../shared/storage';
 import { ensureTechnologies } from '../skills';
 
@@ -154,9 +154,7 @@ async function technology(name: string) {
   return { name, file };
 }
 
-// * Only fills an empty list, so seeding twice cannot undo the Owner's edits.
-export async function seedCompanyWork(db: Db, storage: FileStorage) {
-  if (await db.companyWork.count()) return;
+export async function seedCompanyWork(db: DbClient, storage: FileStorage) {
   // * The current Role there comes first, should the Owner have been promoted.
   const role = await db.role.findFirst({
     where: { organisation: 'Delightech' },
@@ -171,24 +169,22 @@ export async function seedCompanyWork(db: Db, storage: FileStorage) {
     await Promise.all(names.map(technology))
   );
 
-  // * All or nothing: a half-filled list would be left alone by the next run.
-  await db.$transaction(
-    companyWork.map(({ stack, points, links = [], ...work }, position) =>
-      db.companyWork.create({
-        data: {
-          ...work,
-          roleId: role.id,
-          position,
-          links,
-          points: points.map(point => ({ ...point, hidden: false })),
-          technologies: {
-            create: stack.map((name, index) => ({
-              technologyId: ids.get(name)!,
-              position: index,
-            })),
-          },
+  for (const [position, item] of companyWork.entries()) {
+    const { stack, points, links = [], ...work } = item;
+    await db.companyWork.create({
+      data: {
+        ...work,
+        roleId: role.id,
+        position,
+        links,
+        points: points.map(point => ({ ...point, hidden: false })),
+        technologies: {
+          create: stack.map((name, index) => ({
+            technologyId: ids.get(name)!,
+            position: index,
+          })),
         },
-      })
-    )
-  );
+      },
+    });
+  }
 }

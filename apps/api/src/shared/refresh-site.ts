@@ -1,3 +1,6 @@
+import type { CacheTag } from '@portfolio/contracts';
+import { logger } from './logger';
+
 export type SiteConfig = {
   siteUrl: string;
   revalidateSecret: string;
@@ -5,7 +8,7 @@ export type SiteConfig = {
 
 export function createSiteRefresh({ siteUrl, revalidateSecret }: SiteConfig) {
   // * Never throws: the content is already saved, and the site's cache also expires on a timer.
-  return async (tag: string) => {
+  return async (tag: CacheTag) => {
     try {
       const response = await fetch(new URL('/api/revalidate', siteUrl), {
         method: 'POST',
@@ -17,11 +20,11 @@ export function createSiteRefresh({ siteUrl, revalidateSecret }: SiteConfig) {
         signal: AbortSignal.timeout(5000),
       });
       if (!response.ok) {
-        console.error(`Site refresh failed with ${response.status}`);
+        logger.error(`Site refresh failed with ${response.status}`);
       }
       return response.ok;
     } catch (error) {
-      console.error('Site refresh failed', error);
+      logger.error({ err: error }, 'Site refresh failed');
       return false;
     }
   };

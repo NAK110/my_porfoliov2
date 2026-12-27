@@ -14,7 +14,11 @@ import {
 } from '@/lib/api';
 import { DatedEntries, type Kind } from './dated-entries';
 
-const kind: Kind<AchievementEdit, OwnerAchievement> = {
+const kind: Kind<
+  AchievementEdit,
+  OwnerAchievement,
+  Awaited<ReturnType<typeof addAchievement>>
+> = {
   id: 'achievements',
   title: 'Achievements',
   noun: 'Achievement',
@@ -44,8 +48,7 @@ const kind: Kind<AchievementEdit, OwnerAchievement> = {
   save: saveAchievement,
   remove: deleteAchievement,
   order: orderAchievements,
-  list: saved =>
-    (saved as Awaited<ReturnType<typeof addAchievement>>).achievements,
+  list: saved => saved.achievements,
 };
 
 export function AchievementsEditor() {

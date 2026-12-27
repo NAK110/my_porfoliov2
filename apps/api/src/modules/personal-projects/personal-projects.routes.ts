@@ -5,9 +5,15 @@ import {
   type PersonalProjectEdit,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import { visibleSections } from '../sections';
 
@@ -33,7 +39,7 @@ export function personalProjectRoutes(db: Db) {
 const positioned = (links: PersonalProjectEdit['links']) =>
   links.map((link, position) => ({ ...link, position }));
 
-export async function listPersonalProjects(db: Db) {
+export async function listPersonalProjects(db: DbClient) {
   return ownerPersonalProjectsSchema.parse(
     await db.personalProject.findMany({
       orderBy: inOrder,
@@ -48,17 +54,12 @@ export function personalProjectOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   const all = () => listPersonalProjects(db);
 
-  // * Every change answers the whole list, so the Portal never has to piece it together.
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      projects: await all(),
-      refreshed: await refreshSite('personal-projects'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such personal project' });
-  };
+  const { changed, notFound, changedOne } = listAnswers(
+    'projects',
+    all,
+    () => refreshSite('personal-projects'),
+    'No such personal project'
+  );
 
   router.get('/personal-projects', async (_request, response) => {
     response.json(await all());
@@ -77,30 +78,22 @@ export function personalProjectOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     await db.personalProject.create({
       data: {
         ...project,
-        position: (last._max.position ?? 0) + 1,
+        position: positionAfter(last),
         links: { create: positioned(links) },
       },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
-  router.put('/personal-projects/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.personalProject.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.personalProject.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/personal-projects',
+    db,
+    changed,
+    () => db.personalProject.findMany({ select: { id: true } }),
+    (id, position) =>
+      db.personalProject.update({ where: { id }, data: { position } })
+  );
 
   router.put('/personal-projects/:id', async (request, response) => {
     const id = toId(request.params.id);
@@ -129,11 +122,7 @@ export function personalProjectOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     const { count } = await db.personalProject.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;

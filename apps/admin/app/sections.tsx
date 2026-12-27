@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { getSections, hideSection, orderSections } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { SaveResult, useListChange } from './save';
 
 const names: Record<SectionKey, string> = {
@@ -33,9 +33,8 @@ export function SectionsEditor() {
   const reorder = useSectionChange(orderSections);
 
   function move(from: number, to: number) {
-    const keys = sections.data!.map(section => section.key);
-    [keys[from], keys[to]] = [keys[to]!, keys[from]!];
-    reorder.mutate(keys);
+    const keys = sections.data!.map(item => item.key);
+    reorder.mutate(swapped(keys, from, to));
   }
 
   return (

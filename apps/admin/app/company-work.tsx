@@ -30,7 +30,7 @@ import {
   orderCompanyWork,
   saveCompanyWork,
 } from '@/lib/api';
-import { touch } from '@/lib/utils';
+import { swapped, touch } from '@/lib/utils';
 import { ConfirmDelete } from './confirm-delete';
 import { fieldErrorsOf, SaveResult, useListChange } from './save';
 import { useTechnologies } from './technologies';
@@ -72,11 +72,8 @@ export function CompanyWorkEditor() {
 
   // * One order covers every Role, so two neighbours of one Role swap places within it.
   function swap(first: number, second: number) {
-    reorder.mutate(
-      list.data!.map(({ id }) =>
-        id === first ? second : id === second ? first : id
-      )
-    );
+    const ids = list.data!.map(({ id }) => id);
+    reorder.mutate(swapped(ids, ids.indexOf(first), ids.indexOf(second)));
   }
 
   return (
@@ -397,36 +394,36 @@ function WorkForm({
         </form.Field>
         <form.Field name="technologyIds">
           {field => {
-            const tagged = field.state.value;
-            const free = technologies.filter(({ id }) => !tagged.includes(id));
+            const listed = field.state.value;
+            const free = technologies.filter(({ id }) => !listed.includes(id));
             return (
               <div className="flex flex-col gap-2">
                 <ul aria-label="Technologies" className="flex flex-wrap gap-2">
-                  {tagged.map(tag => (
-                    <li key={tag}>
+                  {listed.map(technologyId => (
+                    <li key={technologyId}>
                       <Button
                         type="button"
                         variant="secondary"
                         size="lg"
                         className={touch}
-                        aria-label={`Remove ${names.get(tag)}`}
+                        aria-label={`Remove ${names.get(technologyId)}`}
                         onClick={() =>
                           field.handleChange(
-                            tagged.filter(other => other !== tag)
+                            listed.filter(other => other !== technologyId)
                           )
                         }
                       >
-                        {names.get(tag)} ×
+                        {names.get(technologyId)} ×
                       </Button>
                     </li>
                   ))}
                 </ul>
+                {/* * Always empty: choosing adds to the technologies above. */}
                 <Select<number>
-                  /* * Always empty: choosing adds to the tags above. */
                   value={null}
                   onValueChange={chosen => {
                     if (chosen !== null) {
-                      field.handleChange([...tagged, chosen]);
+                      field.handleChange([...listed, chosen]);
                     }
                   }}
                   disabled={free.length === 0 || save.isPending}
@@ -611,11 +608,7 @@ function RowButtons<Item>({
   index: number;
   onChange: (items: Item[]) => void;
 }) {
-  const move = (to: number) => {
-    const next = [...items];
-    [next[index], next[to]] = [next[to]!, next[index]!];
-    onChange(next);
-  };
+  const move = (to: number) => onChange(swapped(items, index, to));
   return (
     <>
       <Button

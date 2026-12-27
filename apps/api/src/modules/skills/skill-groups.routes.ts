@@ -5,9 +5,15 @@ import {
   technologyStripSchema,
 } from '@portfolio/contracts';
 import { Router, type Response } from 'express';
-import type { Db } from '../../shared/db';
+import type { Db, DbClient } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
+import {
+  inOrder,
+  listAnswers,
+  orderRoute,
+  positionAfter,
+  toId,
+} from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import { visibleSections } from '../sections';
 import { iconOf } from './icons';
@@ -63,7 +69,7 @@ export function skillRoutes(db: Db) {
   return router;
 }
 
-export async function listSkillGroups(db: Db) {
+export async function listSkillGroups(db: DbClient) {
   const groups = await db.skillGroup.findMany({
     orderBy: inOrder,
     include: { technologies: { orderBy: byPosition } },
@@ -85,16 +91,12 @@ export function skillGroupOwnerRoutes(db: Db, refreshSite: RefreshSite) {
 
   const all = () => listSkillGroups(db);
 
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      groups: await all(),
-      refreshed: await refreshSite('skills'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such skill group' });
-  };
+  const { changed, notFound, changedOne } = listAnswers(
+    'groups',
+    all,
+    () => refreshSite('skills'),
+    'No such skill group'
+  );
 
   // * Answers what to store, or nothing after telling the Owner what is wrong.
   async function readGroup(body: unknown, response: Response) {
@@ -136,30 +138,22 @@ export function skillGroupOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     await db.skillGroup.create({
       data: {
         ...data.group,
-        position: (last._max.position ?? 0) + 1,
+        position: positionAfter(last),
         technologies: { create: data.technologies },
       },
     });
     await changed(response, 201);
   });
 
-  // * Declared before `/:id`, which would otherwise take "order" for an id.
-  router.put('/skill-groups/order', async (request, response) => {
-    const ids = newOrder(
-      request.body,
-      await db.skillGroup.findMany({ select: { id: true } })
-    );
-    if (!ids) {
-      response.status(400).json({ error: staleOrder });
-      return;
-    }
-    await db.$transaction(
-      ids.map((id, position) =>
-        db.skillGroup.update({ where: { id }, data: { position } })
-      )
-    );
-    await changed(response);
-  });
+  orderRoute(
+    router,
+    '/skill-groups',
+    db,
+    changed,
+    () => db.skillGroup.findMany({ select: { id: true } }),
+    (id, position) =>
+      db.skillGroup.update({ where: { id }, data: { position } })
+  );
 
   router.put('/skill-groups/:id', async (request, response) => {
     const id = toId(request.params.id);
@@ -184,11 +178,7 @@ export function skillGroupOwnerRoutes(db: Db, refreshSite: RefreshSite) {
     const { count } = await db.skillGroup.deleteMany({
       where: { id: toId(request.params.id) },
     });
-    if (count === 0) {
-      notFound(response);
-      return;
-    }
-    await changed(response);
+    await changedOne(response, count);
   });
 
   return router;

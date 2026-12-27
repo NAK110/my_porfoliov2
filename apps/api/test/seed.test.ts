@@ -19,6 +19,7 @@ beforeEach(async () => {
   await db.education.deleteMany();
   await db.achievement.deleteMany();
   await db.personalProject.deleteMany();
+  await db.contactLink.deleteMany();
 });
 // * Other files clear the technologies, which tagged Company work would prevent.
 afterAll(async () => {
@@ -69,38 +70,38 @@ test("uploads today's portrait and résumé", async () => {
   );
 });
 
-test('uploads the files for a Profile that still points at the old ones', async () => {
+test('does not restore a list that the Owner has emptied', async () => {
   await seed(db, fakeStorage());
-  await db.profile.update({
-    where: { id: 1 },
-    data: {
-      headline: 'Edited',
-      portrait: '/portrait.jpg',
-      resume: '/resume.pdf',
-    },
-  });
+  await db.achievement.deleteMany();
+  await db.contactLink.deleteMany();
   const storage = fakeStorage();
 
   await seed(db, storage);
 
-  const { body } = await request(app).get('/profile');
-  expect(storage.stored).toHaveLength(2);
-  expect(body.headline).toBe('Edited');
-  expect(body.portrait).toContain(filesUrl);
-  expect(body.resume).toContain(filesUrl);
-});
-
-test('uploads nothing when the files are already stored', async () => {
-  await seed(db, fakeStorage());
-  const storage = fakeStorage();
-
-  await seed(db, storage);
-
+  expect((await request(app).get('/achievements')).body).toEqual([]);
+  expect((await request(app).get('/contact-links')).body).toEqual([]);
   expect(storage.stored).toEqual([]);
 });
 
+test('a seed that fails part way stores nothing, so the next one is whole', async () => {
+  const storage = fakeStorage();
+
+  await expect(
+    seed(db, {
+      put: async (key, body, contentType) => {
+        if (key.startsWith('role/')) throw new Error('Storage is down');
+        return storage.put(key, body, contentType);
+      },
+    })
+  ).rejects.toThrow('Storage is down');
+  expect((await request(app).get('/profile')).status).toBe(404);
+
+  await seed(db, fakeStorage());
+
+  expect((await request(app).get('/roles')).body).toHaveLength(3);
+});
+
 test('loads the current contact links, and keeps them as they are', async () => {
-  await db.contactLink.deleteMany();
   await seed(db, fakeStorage());
   await db.contactLink.deleteMany({ where: { label: 'Telegram' } });
 
@@ -264,7 +265,7 @@ test("loads today's Company work under the current employer", async () => {
   expect(
     others.flatMap((role: { companyWork: [] }) => role.companyWork)
   ).toEqual([]);
-  // * A technology added for a tag does not join a skill group.
+  // * A technology added for Company work does not join a skill group.
   const skills = await request(app).get('/skills');
   expect(JSON.stringify(skills.body)).not.toContain('BullMQ');
 });

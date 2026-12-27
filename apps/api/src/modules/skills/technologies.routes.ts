@@ -6,13 +6,13 @@ import {
 import { Router, type Request, type Response } from 'express';
 import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
-import { toId } from '../../shared/ordered-list';
+import { listAnswers, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
 import type { FileStorage } from '../../shared/storage';
 import { icons, receiveFile, storeFile } from '../../shared/upload';
 import { iconOf, isSimpleIcon, searchSimpleIcons } from './icons';
 
-// * Names, by technology id, of what other modules tag with it.
+// * Names, by technology id, of what in other modules lists it.
 export type TechnologyUsage = (db: Db) => Promise<Map<number, string[]>>;
 
 // ! Mount only on the Owner router, which checks the session first.
@@ -47,16 +47,12 @@ export function technologyOwnerRoutes(
     );
   };
 
-  const changed = async (response: Response, status = 200) => {
-    response.status(status).json({
-      technologies: await all(),
-      refreshed: await refreshSite('skills'),
-    });
-  };
-
-  const notFound = (response: Response) => {
-    response.status(404).json({ error: 'No such technology' });
-  };
+  const { changed, notFound } = listAnswers(
+    'technologies',
+    all,
+    () => refreshSite('skills'),
+    'No such technology'
+  );
 
   // * Answers what to store, or nothing after telling the Owner what is wrong.
   async function readTechnology(
