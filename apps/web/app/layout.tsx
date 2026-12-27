@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
-import { site, socials } from '@/lib/content';
+import { getContactLinks } from '@/lib/contact-links';
+import { site } from '@/lib/content';
 import { getProfile } from '@/lib/profile';
 import './globals.css';
 
@@ -51,7 +52,10 @@ export const viewport: Viewport = { colorScheme: 'dark light' };
 const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.classList.remove("dark")}catch(e){}`;
 
 export default async function RootLayout({ children }: LayoutProps<'/'>) {
-  const profile = await getProfile();
+  const [profile, contactLinks] = await Promise.all([
+    getProfile(),
+    getContactLinks(),
+  ]);
   const person = {
     '@context': 'https://schema.org',
     '@type': 'Person',
@@ -60,9 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     worksFor: { '@type': 'Organization', name: site.company },
     url: site.url,
     email: profile.email,
-    sameAs: socials
-      .map(link => link.href)
-      .filter(href => href.startsWith('https')),
+    sameAs: contactLinks
+      .map(link => link.url)
+      .filter(url => url.startsWith('https')),
   };
 
   return (

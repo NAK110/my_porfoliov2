@@ -18,7 +18,7 @@ I'm a full-stack developer in Phnom Penh, Cambodia. This repository is the sourc
 
 ## How it works
 
-- The Profile lives in PostgreSQL. The site reads it from the API when it builds, then refreshes it hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
+- The Profile and contact links live in PostgreSQL. The site reads them from the API when it builds, then refreshes them hourly. When the Owner saves in the Portal, the API tells the site to refresh at once. The rest of the content is still typed data in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
 - The Owner uploads the portrait and résumé in the Portal. The API checks each file's content and stores it in Cloudflare R2 under a new address. `/resume.pdf` on the site serves the current résumé.
 - If the API is unreachable, the build fails and a running site keeps its last copy.
 - Dark is the default theme. An inline script applies a saved light choice before the first paint, so the page doesn't flash.
@@ -101,7 +101,7 @@ To add a shadcn component, run `pnpm dlx shadcn@latest add <name>` in `apps/web`
 
 ## Editing content
 
-- Edit the Profile, portrait and résumé in the Portal.
+- Edit the Profile, portrait, résumé and contact links in the Portal.
 - Change the rest of the text and dates in [`apps/web/lib/content.ts`](apps/web/lib/content.ts).
 - The seed script fills only what is missing, so it does not overwrite your edits.
 - A new skill needs an entry in the icon map in [`apps/web/components/tech-marquee.tsx`](apps/web/components/tech-marquee.tsx). Without one it shows as text only.

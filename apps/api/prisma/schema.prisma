@@ -20,3 +20,11 @@ model Profile {
   pageDescription String
   resume          String
 }
+
+model ContactLink {
+  id       Int     @id @default(autoincrement())
+  label    String
+  url      String
+  position Int
+  hidden   Boolean @default(false)
+}

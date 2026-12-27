@@ -14,8 +14,8 @@ import {
   personalProjects,
   site,
   skills,
-  socials,
 } from '@/lib/content';
+import { getContactLinks } from '@/lib/contact-links';
 import { getProfile } from '@/lib/profile';
 
 const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
@@ -143,7 +143,10 @@ function Row({
 }
 
 export default async function Home() {
-  const profile = await getProfile();
+  const [profile, contactLinks] = await Promise.all([
+    getProfile(),
+    getContactLinks(),
+  ]);
   const links = [
     {
       key: 'resume',
@@ -157,7 +160,13 @@ export default async function Home() {
       label: 'Email',
       href: `mailto:${profile.email}`,
     },
-    ...socials.map(link => ({ ...link, key: link.label, kind: undefined })),
+    // * Keyed by id, because the Owner may give two links the same label.
+    ...contactLinks.map(({ id, label, url }) => ({
+      key: id,
+      kind: undefined,
+      label,
+      href: url,
+    })),
   ];
 
   return (

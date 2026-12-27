@@ -19,6 +19,9 @@ _Avoid_: Delightech project
 Something built outside any Role.
 _Avoid_: Side project, my project
 
+**Contact link**:
+A labelled web address in the page header, such as GitHub. The résumé and email links are not Contact links: they come from the Profile.
+
 **Achievement**:
 A course completed or a competition result.
 

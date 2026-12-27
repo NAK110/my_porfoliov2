@@ -5,16 +5,6 @@ export const site = {
   companyUrl: 'https://delightech.com.kh',
 };
 
-// * The page adds the résumé and email links from the Profile.
-export const socials = [
-  { label: 'GitHub', href: 'https://github.com/NAK110' },
-  {
-    label: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/kosal-vathanak-446230283/',
-  },
-  { label: 'Telegram', href: 'https://t.me/vathanakkosal' },
-];
-
 // ! Public page about employer work: describe what a product does, never its business rules or infrastructure.
 export const companyWork = [
   {

@@ -6,6 +6,10 @@ import {
   ownerRouter,
   type AuthConfig,
 } from './modules/auth';
+import {
+  contactLinkOwnerRoutes,
+  contactLinkRoutes,
+} from './modules/contact-links';
 import { profileOwnerRoutes, profileRoutes } from './modules/profile';
 import { portalCorsOnly } from './shared/cors';
 import type { Db } from './shared/db';
@@ -24,10 +28,12 @@ export function createApp(db: Db, config: AppConfig) {
   app.use(portalCorsOnly(config.portalUrl));
   app.use(authRoutes(auth));
   app.use(profileRoutes(db));
+  app.use(contactLinkRoutes(db));
 
   const owner = ownerRouter(auth, config.ownerGithubId);
   const refreshSite = createSiteRefresh(config);
   owner.use(profileOwnerRoutes(db, refreshSite, config.storage));
+  owner.use(contactLinkOwnerRoutes(db, refreshSite));
   app.use('/owner', owner);
 
   return app;

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ApiError, authClient, getOwner } from '@/lib/api';
+import { ContactLinksEditor } from './contact-links';
 import { ProfileEditor } from './profile-form';
 
 export default function Home() {
@@ -56,6 +57,7 @@ export default function Home() {
       {owner.data && (
         <>
           <ProfileEditor />
+          <ContactLinksEditor />
           <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t pt-4">
             <p className="text-sm text-muted-foreground">
               Signed in as {owner.data.name}.

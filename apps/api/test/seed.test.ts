@@ -84,3 +84,17 @@ test('uploads nothing when the files are already stored', async () => {
 
   expect(storage.stored).toEqual([]);
 });
+
+test('loads the current contact links, and keeps them as they are', async () => {
+  await db.contactLink.deleteMany();
+  await seed(db, fakeStorage());
+  await db.contactLink.deleteMany({ where: { label: 'Telegram' } });
+
+  await seed(db, fakeStorage());
+
+  const { body } = await request(app).get('/contact-links');
+  expect(body).toMatchObject([
+    { label: 'GitHub', url: 'https://github.com/NAK110' },
+    { label: 'LinkedIn' },
+  ]);
+});
