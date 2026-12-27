@@ -9,11 +9,16 @@ import type { Db } from '../../shared/db';
 import { fieldErrors } from '../../shared/field-errors';
 import { inOrder, newOrder, staleOrder, toId } from '../../shared/ordered-list';
 import type { RefreshSite } from '../../shared/refresh-site';
+import { visibleSections } from '../sections';
 
 export function achievementRoutes(db: Db) {
   const router = Router();
 
   router.get('/achievements', async (_request, response) => {
+    if (!(await visibleSections(db)).includes('achievements')) {
+      response.json([]);
+      return;
+    }
     const entries = await db.achievement.findMany({
       where: { hidden: false },
       orderBy: inOrder,

@@ -1,5 +1,7 @@
+import type { SectionKey } from '@portfolio/contracts';
 import { cn } from 'cn';
 import Image from 'next/image';
+import { Fragment } from 'react';
 import { SocialIcon } from '@/components/social-icon';
 import { TechMarquee } from '@/components/tech-marquee';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -13,7 +15,8 @@ import { getEducation } from '@/lib/education';
 import { getPersonalProjects } from '@/lib/personal-projects';
 import { getProfile } from '@/lib/profile';
 import { getRoles, periodOf } from '@/lib/roles';
-import { getSkills } from '@/lib/skills';
+import { getSections } from '@/lib/sections';
+import { getSkills, getTechnologyStrip } from '@/lib/skills';
 
 const rise = (index: number) => ({ animationDelay: `${index * 60}ms` });
 
@@ -143,6 +146,8 @@ export default async function Home() {
   const [
     profile,
     contactLinks,
+    sections,
+    technologies,
     skills,
     roles,
     personalProjects,
@@ -151,6 +156,8 @@ export default async function Home() {
   ] = await Promise.all([
     getProfile(),
     getContactLinks(),
+    getSections(),
+    getTechnologyStrip(),
     getSkills(),
     getRoles(),
     getPersonalProjects(),
@@ -163,12 +170,6 @@ export default async function Home() {
   const anchors = rolesInFull.map(role =>
     role.organisation.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')
   );
-  // * A technology in two groups scrolls past once.
-  const technologies = [
-    ...new Map(
-      skills.flatMap(group => group.technologies).map(tech => [tech.id, tech])
-    ).values(),
-  ];
   const links = [
     {
       key: 'resume',
@@ -190,6 +191,162 @@ export default async function Home() {
       href: url,
     })),
   ];
+
+  const blocks: Record<SectionKey, (order: number) => React.ReactNode> = {
+    'current-roles': order =>
+      rolesInFull.map((role, index) => (
+        <Section
+          key={role.id}
+          // * Two Roles at one organisation, as after a promotion, cannot share an anchor.
+          id={
+            anchors.indexOf(anchors[index]!) === index
+              ? anchors[index]!
+              : `${anchors[index]}-${role.id}`
+          }
+          title={role.organisation}
+          href={role.url ?? undefined}
+          logo={role.logo ?? undefined}
+          aside={`${role.title}, ${periodOf(role)}`}
+          order={order}
+        >
+          {role.summary && <p className="text-sm">{role.summary}</p>}
+          <div className="flex flex-col gap-8">
+            {role.companyWork.map(item => (
+              <div key={item.id} className="flex flex-col gap-3 text-sm">
+                <div className="flex flex-col gap-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <h3 className="text-base">{item.name}</h3>
+                    {item.links.length > 0 && (
+                      <div className="flex gap-3 pointer-coarse:gap-5">
+                        {item.links.map((link, position) => (
+                          <a
+                            key={position}
+                            href={link.url}
+                            target="_blank"
+                            className={cn(
+                              'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                              inlineTap
+                            )}
+                          >
+                            {link.label}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-muted-foreground">{item.summary}</p>
+                </div>
+                {item.points.length > 0 && (
+                  <ul className="flex list-disc flex-col gap-1 pl-4">
+                    {item.points.map((point, position) => (
+                      <li key={position}>
+                        <span className="font-medium">{point.label}.</span>{' '}
+                        {point.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {item.technologies.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.technologies.map(technology => (
+                      <Badge key={technology.id} variant="secondary">
+                        {technology.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )),
+    'other-roles': order =>
+      otherRoles.length > 0 && (
+        <Section id="roles" title="Other roles" order={order}>
+          {otherRoles.map(role => (
+            <Row
+              key={role.id}
+              title={role.organisation}
+              href={role.url ?? undefined}
+              logo={role.logo ?? undefined}
+              detail={role.title}
+              period={periodOf(role)}
+            >
+              {role.summary && <p className="text-sm">{role.summary}</p>}
+            </Row>
+          ))}
+        </Section>
+      ),
+    'personal-projects': order =>
+      personalProjects.length > 0 && (
+        <Section id="projects" title="Personal projects" order={order}>
+          {personalProjects.map(project => (
+            <div key={project.id} className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3>{project.name}</h3>
+                <div className="flex gap-3 text-sm pointer-coarse:gap-5">
+                  {project.links.map((link, index) => (
+                    <a
+                      key={index}
+                      href={link.url}
+                      target="_blank"
+                      aria-label={`${project.name}: ${link.label}`}
+                      className={cn(
+                        'text-muted-foreground underline underline-offset-4 hover:text-foreground',
+                        inlineTap
+                      )}
+                    >
+                      {link.label}
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <p className="text-sm text-muted-foreground">{project.summary}</p>
+            </div>
+          ))}
+        </Section>
+      ),
+    skills: order => (
+      <Section id="skills" title="Skills" order={order}>
+        <dl className="flex flex-col gap-3 text-sm">
+          {skills.map(group => (
+            <div key={group.id} className="grid gap-1 sm:grid-cols-[10rem_1fr]">
+              <dt className="text-muted-foreground">{group.name}</dt>
+              <dd>{group.technologies.map(tech => tech.name).join(', ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+    ),
+    education: order =>
+      education.length > 0 && (
+        <Section id="education" title="Education" order={order}>
+          {education.map(item => (
+            <Row
+              key={item.id}
+              title={item.title}
+              href={item.url ?? undefined}
+              detail={item.institution}
+              period={periodName(item.startDate, item.endDate)}
+            />
+          ))}
+        </Section>
+      ),
+    achievements: order =>
+      achievements.length > 0 && (
+        <Section id="achievements" title="Achievements" order={order}>
+          {achievements.map(item => (
+            <Row
+              key={item.id}
+              title={item.title}
+              href={item.url ?? undefined}
+              detail={item.organisation}
+              period={dateName(item.date)}
+            />
+          ))}
+        </Section>
+      ),
+  };
 
   return (
     <>
@@ -241,162 +398,10 @@ export default async function Home() {
           <TechMarquee technologies={technologies} />
         </div>
 
-        {rolesInFull.map((role, index) => (
-          <Section
-            key={role.id}
-            // * Two Roles at one organisation, as after a promotion, cannot share an anchor.
-            id={
-              anchors.indexOf(anchors[index]!) === index
-                ? anchors[index]!
-                : `${anchors[index]}-${role.id}`
-            }
-            title={role.organisation}
-            href={role.url ?? undefined}
-            logo={role.logo ?? undefined}
-            aside={`${role.title}, ${periodOf(role)}`}
-            order={1}
-          >
-            {role.summary && <p className="text-sm">{role.summary}</p>}
-            <div className="flex flex-col gap-8">
-              {role.companyWork.map(item => (
-                <div key={item.id} className="flex flex-col gap-3 text-sm">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                      <h3 className="text-base">{item.name}</h3>
-                      {item.links.length > 0 && (
-                        <div className="flex gap-3 pointer-coarse:gap-5">
-                          {item.links.map((link, position) => (
-                            <a
-                              key={position}
-                              href={link.url}
-                              target="_blank"
-                              className={cn(
-                                'text-muted-foreground underline underline-offset-4 hover:text-foreground',
-                                inlineTap
-                              )}
-                            >
-                              {link.label}
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-muted-foreground">{item.summary}</p>
-                  </div>
-                  {item.points.length > 0 && (
-                    <ul className="flex list-disc flex-col gap-1 pl-4">
-                      {item.points.map((point, position) => (
-                        <li key={position}>
-                          <span className="font-medium">{point.label}.</span>{' '}
-                          {point.text}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {item.technologies.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {item.technologies.map(technology => (
-                        <Badge key={technology.id} variant="secondary">
-                          {technology.name}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Section>
+        {sections.map((key, index) => (
+          // * The animation delay follows the position, after the header and the strip.
+          <Fragment key={key}>{blocks[key](index + 1)}</Fragment>
         ))}
-
-        {otherRoles.length > 0 && (
-          <Section id="roles" title="Other roles" order={2}>
-            {otherRoles.map(role => (
-              <Row
-                key={role.id}
-                title={role.organisation}
-                href={role.url ?? undefined}
-                logo={role.logo ?? undefined}
-                detail={role.title}
-                period={periodOf(role)}
-              >
-                {role.summary && <p className="text-sm">{role.summary}</p>}
-              </Row>
-            ))}
-          </Section>
-        )}
-
-        {personalProjects.length > 0 && (
-          <Section id="projects" title="Personal projects" order={3}>
-            {personalProjects.map(project => (
-              <div key={project.id} className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <h3>{project.name}</h3>
-                  <div className="flex gap-3 text-sm pointer-coarse:gap-5">
-                    {project.links.map((link, index) => (
-                      <a
-                        key={index}
-                        href={link.url}
-                        target="_blank"
-                        aria-label={`${project.name}: ${link.label}`}
-                        className={cn(
-                          'text-muted-foreground underline underline-offset-4 hover:text-foreground',
-                          inlineTap
-                        )}
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {project.summary}
-                </p>
-              </div>
-            ))}
-          </Section>
-        )}
-
-        <Section id="skills" title="Skills" order={4}>
-          <dl className="flex flex-col gap-3 text-sm">
-            {skills.map(group => (
-              <div
-                key={group.id}
-                className="grid gap-1 sm:grid-cols-[10rem_1fr]"
-              >
-                <dt className="text-muted-foreground">{group.name}</dt>
-                <dd>{group.technologies.map(tech => tech.name).join(', ')}</dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-
-        {education.length > 0 && (
-          <Section id="education" title="Education" order={5}>
-            {education.map(item => (
-              <Row
-                key={item.id}
-                title={item.title}
-                href={item.url ?? undefined}
-                detail={item.institution}
-                period={periodName(item.startDate, item.endDate)}
-              />
-            ))}
-          </Section>
-        )}
-
-        {achievements.length > 0 && (
-          <Section id="achievements" title="Achievements" order={6}>
-            {achievements.map(item => (
-              <Row
-                key={item.id}
-                title={item.title}
-                href={item.url ?? undefined}
-                detail={item.organisation}
-                period={dateName(item.date)}
-              />
-            ))}
-          </Section>
-        )}
       </main>
     </>
   );

@@ -12,6 +12,7 @@ import { EducationEditor } from './education';
 import { PersonalProjectsEditor } from './personal-projects';
 import { ProfileEditor } from './profile-form';
 import { RolesEditor } from './roles';
+import { SectionsEditor } from './sections';
 import { SkillGroupsEditor } from './skill-groups';
 import { TechnologiesEditor } from './technologies';
 
@@ -65,6 +66,7 @@ export default function Home() {
         <>
           <ProfileEditor />
           <ContactLinksEditor />
+          <SectionsEditor />
           <RolesEditor />
           <CompanyWorkEditor />
           <PersonalProjectsEditor />
